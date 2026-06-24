@@ -234,8 +234,10 @@
   </div>
 
   <div class="section" id="sectionDSM4">
+    <p class="sync-hint" style="margin-top:0;">This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa.</p>
     <div class="toolbar">
       <input class="search-input" id="dsm4SearchBox" type="text" placeholder="Search the DSM4 Jacobs team...">
+      <button class="primary" id="addDsm4Btn">+ Add person</button>
     </div>
     <div class="filters">
       <select id="dsm4RoleFilter"><option value="">All roles</option></select>
@@ -268,8 +270,10 @@
 <script>
 (function(){
   var CKEY = 'hse_contacts_v4';
+  var DSM4KEY = 'hse_dsm4_v1';
   var contacts = [];
   var docs = [];
+  var dsm4 = [];
 
   var STARTER = [
     ["JACOBS","Byron White","PGRM Director","(843)368-9119","byron.white@jacobs.com",""],
@@ -434,6 +438,45 @@
     ["WOLVERINE","Nathan Moore","","(919)740-7434","nmoore@wolverinefp.com",""],
   ];
 
+  var DSM4_STARTER = [
+    ["JACOBS","Byron White","PGRM Director","(843)368-9119","byron.white@jacobs.com",""],
+    ["JACOBS","Cory Evans","Field Manager","(618)380-6318","cory.evans@jacobs.com",""],
+    ["JACOBS","Judy Rivera","Admin Manager","EMAILS ONLY","judy.rivera@jacobs.com",""],
+    ["JACOBS","Brent Wise","Construction Manager","(269)243-5461","brent.wise@jacobs.com",""],
+    ["JACOBS","Ed George","FLBN Project Manager","(919)859-9005","ed.george@jacobs.com",""],
+    ["JACOBS","Bryan Allen","Assistant CM / V-Planner Lead","(434)470-6298","bryan.allen@jacobs.com",""],
+    ["JACOBS","Wesley Debnam","General Superintendent","(423)302-8286","wesley.debnam@jacobs.com",""],
+    ["JACOBS","Jeremy Jaramillo (JJ)","Ground Superintendent Lead & Sitewide Rigging SME","(256)225-8152","jeremy.jaramillo@jacobs.com",""],
+    ["JACOBS","Tanya Gibby","Level 1 Superintendent Lead","(903)609-6858","tanya.gibby@jacobs.com",""],
+    ["JACOBS","Steve Humphrey","Level 2 Superintendent Lead","(423)297-7918","steve.humphrey@jacobs.com",""],
+    ["JACOBS","Fernanda Stanley","HB2 Lead","(910)489-8711","fernanda.stanley@jacobs.com",""],
+    ["JACOBS","Baldemar Diaz","DSM4 Lead","(423)653-8448","baldemar.diaz@jacobs.com",""],
+    ["JACOBS","Michael Fitzpatrick","DSM3 Lead","(920)374-0650","michael.fitzpatrick@jacobs.com",""],
+    ["JACOBS","Jeff Simpson","Sitewide Rigging SME","(678)430-2428","jeff.simpson@jacobs.com",""],
+    ["JACOBS","Alec Fortenberry","Pipe Superintendent","(864)360-7492","alec.fortenberry@jacobs.com",""],
+    ["JACOBS","Jimmy Cummings","Electrical Superintendent","(910)384-3112","jimmy.cummings@jacobs.com",""],
+    ["JACOBS","Kaylean Locklear","Electrical Superintendent","(910)734-0525","kaylean.locklear@jacobs.com",""],
+    ["JACOBS","Kevin Beverly","Temp Power Superintendent","(336)326-5146","kevin.beverly@jacobs.com",""],
+    ["JACOBS","Jeremy Reed","Pre-Quals","(618)499-0762","jeremy.reed@jacobs.com",""],
+    ["JACOBS","Marilyn Coello","Admin","EMAILS ONLY","marilyn.coello@jacobs.com",""],
+    ["JACOBS","Ross Wagner","Trainer","(815)970-1136","ross.wagner@jacobs.com",""],
+    ["JACOBS","Jordan Barrios","Fuji Liaison","(804)774-5233","jordan.barrios@jacobs.com",""],
+    ["JACOBS","Matt Slack","Site","(253)301-7922","matt.slack@jacobs.com",""],
+    ["JACOBS","Erick Simpson","CUB","(865)603-5733","erick.simpson@jacobs.com",""],
+    ["JACOBS","Charles Goings","HSE","(713)494-4361","charles.goings@jacobs.com",""],
+    ["JACOBS","Cesar Lara","HSE","(919)478-2714","cesar.lara@jacobs.com",""],
+    ["JACOBS","Kyle Smith","","(240)304-8109","kyle.smith@jacobs.com",""],
+    ["JACOBS","Beatriz Gonsalez","","(919)417-6691","beatriz.gonsalez@jacobs.com",""],
+    ["JACOBS","Anand Kadari","","(401)654-9908","anand.kadari@jacobs.com",""],
+    ["JACOBS","Jimmy Davis","","(252)943-7793","jimmy.davis@jacobs.com",""],
+    ["JACOBS","Mary Claire Wise","","(919)400-3545","maryclaire.wise@jacobs.com",""],
+    ["JACOBS","Caleb Harris","","(626)327-4866","caleb.harris@jacobs.com",""],
+    ["JACOBS","Bean Watts","General Superintendent (Night Shift)","(912)856-3460","bean.watts@jacobs.com",""],
+    ["JACOBS","Gerald Radford","Superintendent (Night Shift)","(910)515-0256","gerald.radford@jacobs.com",""],
+    ["JACOBS","Stephen Paine","Site HSE (Night Shift)","(540)392-7407","stephen.paine@jacobs.com",""],
+    ["JACOBS","Derrick Masek","Site HSE (Night Shift)","(945)269-5283","derrick.masek@jacobs.com",""],
+  ];
+
   var DOC_CATEGORIES = ["Permit","SDS","JHA","Form","Procedure","Other"];
 
 
@@ -465,6 +508,11 @@
   function starterContacts(){
     return STARTER.map(function(r, i){
       return {id:'seed_'+i, name:r[1], role:r[2], company:r[0], cellPhone:r[3], officePhone:'', email:r[4], trailer:r[5]||''};
+    });
+  }
+  function starterDsm4(){
+    return DSM4_STARTER.map(function(r, i){
+      return {id:'dsm4seed_'+i, name:r[1], role:r[2], company:r[0], cellPhone:r[3], officePhone:'', email:r[4], trailer:r[5]||''};
     });
   }
 
@@ -589,14 +637,22 @@
       el.addEventListener('click', function(){ openContactDetail(el.getAttribute('data-id')); });
     });
   }
-  function dsm4Contacts(){
-    return contacts.filter(function(p){ return isJacobs(p.company); });
+  /* ---------- DSM4 MANAGEMENT (fully independent dataset -- separate storage, separate CRUD, no link to Contacts) ---------- */
+  function loadDsm4(){
+    try{
+      var raw = localStorage.getItem(DSM4KEY);
+      dsm4 = raw ? JSON.parse(raw) : [];
+    }catch(e){ dsm4 = []; }
+    if(dsm4.length === 0){ dsm4 = starterDsm4(); saveDsm4(); }
+  }
+  function saveDsm4(){
+    try{ localStorage.setItem(DSM4KEY, JSON.stringify(dsm4)); }catch(e){}
   }
   function populateDsm4Filters(){
     var roleSel = document.getElementById('dsm4RoleFilter');
     var cur = roleSel.value;
     roleSel.innerHTML = '<option value="">All roles</option>';
-    uniqueSorted(dsm4Contacts().map(function(d){return d.role;})).forEach(function(r){
+    uniqueSorted(dsm4.map(function(d){return d.role;})).forEach(function(r){
       var o = document.createElement('option'); o.value = r; o.textContent = r;
       roleSel.appendChild(o);
     });
@@ -605,7 +661,7 @@
   function filteredDsm4(){
     var q = document.getElementById('dsm4SearchBox').value.trim().toLowerCase();
     var role = document.getElementById('dsm4RoleFilter').value;
-    return dsm4Contacts().filter(function(p){
+    return dsm4.filter(function(p){
       if(role && p.role !== role) return false;
       if(!q) return true;
       var hay = [p.name, p.role, p.trailer, p.email].join(' ').toLowerCase();
@@ -614,16 +670,86 @@
   }
   function renderDSM4(){
     populateDsm4Filters();
-    var all = dsm4Contacts();
     var list = filteredDsm4();
     var grid = document.getElementById('dsm4Grid');
     var empty = document.getElementById('dsm4EmptyState');
-    document.getElementById('dsm4CountLabel').textContent = list.length + ' of ' + all.length + ' DSM4 Jacobs team';
-    if(all.length === 0){ grid.innerHTML = ''; empty.style.display = 'block'; return; }
+    document.getElementById('dsm4CountLabel').textContent = list.length + ' of ' + dsm4.length + ' DSM4 Jacobs team';
+    if(dsm4.length === 0){ grid.innerHTML = ''; empty.style.display = 'block'; return; }
     empty.style.display = 'none';
     grid.innerHTML = list.map(buildContactCardHtml).join('');
     Array.prototype.forEach.call(grid.querySelectorAll('.card'), function(el){
-      el.addEventListener('click', function(){ openContactDetail(el.getAttribute('data-id')); });
+      el.addEventListener('click', function(){ openDsm4Detail(el.getAttribute('data-id')); });
+    });
+  }
+  function openDsm4Detail(id){
+    var p = dsm4.filter(function(d){return d.id === id;})[0];
+    if(!p) return;
+    var body = document.getElementById('modalBody');
+    document.getElementById('overlay').classList.remove('doc-viewer-open');
+    body.className = '';
+    body.innerHTML =
+      '<div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">'
+      + '<div class="avatar jacobs" style="width:54px; height:54px; font-size:16px;">'+escapeHtml(initials(p.name))+'</div>'
+      + '<div><p class="topname">'+escapeHtml(p.name)+'</p>'
+      + '<p class="topsub">'+escapeHtml(p.role||'')+(p.role?' &middot; ':'')+escapeHtml(p.company||'')+'</p></div>'
+      + '</div>'
+      + '<table>'
+      + row('Cell', p.cellPhone)
+      + row('Office phone', p.officePhone)
+      + row('Email', p.email)
+      + row('Trailer / office', p.trailer)
+      + '</table>'
+      + '<div class="modal-btns">'
+      + '<button id="editDsm4Btn">Edit</button>'
+      + '<button class="danger" id="deleteDsm4Btn">Delete</button>'
+      + '<button id="closeDsm4DetailBtn">Close</button>'
+      + '</div>';
+    document.getElementById('overlay').style.display = 'flex';
+    document.getElementById('closeDsm4DetailBtn').addEventListener('click', closeModal);
+    document.getElementById('editDsm4Btn').addEventListener('click', function(){ openDsm4Form(p); });
+    document.getElementById('deleteDsm4Btn').addEventListener('click', function(){
+      if(confirm('Remove ' + p.name + ' from DSM4 Management? (This will not affect Contacts.)')){
+        dsm4 = dsm4.filter(function(d){ return d.id !== p.id; });
+        saveDsm4(); renderDSM4(); closeModal();
+      }
+    });
+  }
+  function openDsm4Form(existing){
+    var p = existing || {id:'dsm4_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:'', role:'', company:'JACOBS', cellPhone:'', officePhone:'', email:'', trailer:''};
+    var body = document.getElementById('modalBody');
+    document.getElementById('overlay').classList.remove('doc-viewer-open');
+    body.className = '';
+    body.innerHTML =
+      '<p class="topname">'+(existing?'Edit person':'Add person')+'</p>'
+      + field('g_name','Full name', p.name)
+      + field('g_role','Job title / role', p.role)
+      + field('g_company','Company', p.company)
+      + field('g_cell','Cell phone', p.cellPhone)
+      + field('g_office','Office phone', p.officePhone)
+      + field('g_email','Email', p.email)
+      + field('g_trailer','Trailer / office location', p.trailer)
+      + '<div class="modal-btns">'
+      + '<button class="primary" id="saveDsm4FormBtn">Save</button>'
+      + '<button id="cancelDsm4FormBtn">Cancel</button>'
+      + '</div>';
+    document.getElementById('overlay').style.display = 'flex';
+    document.getElementById('cancelDsm4FormBtn').addEventListener('click', closeModal);
+    document.getElementById('saveDsm4FormBtn').addEventListener('click', function(){
+      var name = document.getElementById('g_name').value.trim();
+      if(!name){ document.getElementById('g_name').focus(); return; }
+      var updated = {
+        id: p.id,
+        name: name,
+        role: document.getElementById('g_role').value.trim(),
+        company: document.getElementById('g_company').value.trim(),
+        cellPhone: document.getElementById('g_cell').value.trim(),
+        officePhone: document.getElementById('g_office').value.trim(),
+        email: document.getElementById('g_email').value.trim(),
+        trailer: document.getElementById('g_trailer').value.trim()
+      };
+      var idx = dsm4.findIndex(function(d){ return d.id === updated.id; });
+      if(idx >= 0) dsm4[idx] = updated; else dsm4.push(updated);
+      saveDsm4(); renderDSM4(); closeModal();
     });
   }
   function openContactDetail(id){
@@ -656,7 +782,7 @@
     document.getElementById('deletePersonBtn').addEventListener('click', function(){
       if(confirm('Remove ' + p.name + ' from the directory?')){
         contacts = contacts.filter(function(d){ return d.id !== p.id; });
-        saveContacts(); renderContacts(); renderDSM4(); closeModal();
+        saveContacts(); renderContacts(); closeModal();
       }
     });
   }
@@ -699,7 +825,7 @@
       };
       var idx = contacts.findIndex(function(d){ return d.id === updated.id; });
       if(idx >= 0) contacts[idx] = updated; else contacts.push(updated);
-      saveContacts(); renderContacts(); renderDSM4(); closeModal();
+      saveContacts(); renderContacts(); closeModal();
     });
   }
   function field(id, label, val){
@@ -934,6 +1060,7 @@
       var payload = {
         exportedAt: new Date().toISOString(),
         contacts: contacts,
+        dsm4: dsm4,
         docs: allDocs
       };
       var blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
@@ -959,17 +1086,23 @@
         alert('That file does not look like a valid export.');
         return;
       }
+      var hasDsm4 = Array.isArray(payload.dsm4);
       var when = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : 'an unknown time';
       var ok = confirm(
         'Import data exported on ' + when + '?\n\n' +
         'This will REPLACE everything currently on this device:\n' +
         '- ' + payload.contacts.length + ' contacts\n' +
+        (hasDsm4 ? ('- ' + payload.dsm4.length + ' DSM4 Management people\n') : '') +
         '- ' + payload.docs.length + ' documents\n\n' +
         'This cannot be undone.'
       );
       if(!ok) return;
       contacts = payload.contacts;
       saveContacts();
+      if(hasDsm4){
+        dsm4 = payload.dsm4;
+        saveDsm4();
+      }
       idbReplaceAll(payload.docs).then(function(){
         docs = payload.docs;
         renderContacts();
@@ -1003,6 +1136,7 @@
   document.getElementById('companyFilter').addEventListener('change', renderContacts);
   document.getElementById('dsm4SearchBox').addEventListener('input', renderDSM4);
   document.getElementById('dsm4RoleFilter').addEventListener('change', renderDSM4);
+  document.getElementById('addDsm4Btn').addEventListener('click', function(){ openDsm4Form(null); });
   document.getElementById('addBtn').addEventListener('click', function(){ openContactForm(null); });
 
   document.getElementById('docSearchBox').addEventListener('input', renderDocs);
@@ -1022,6 +1156,7 @@
   });
 
   loadContacts();
+  loadDsm4();
   loadDocs();
 })();
 </script>
