@@ -695,6 +695,10 @@
     document.getElementById('editDsm4Btn').addEventListener('click', function(){ openDsm4Form(p); });
     document.getElementById('deleteDsm4Btn').addEventListener('click', function(){
       if(confirm('Remove ' + p.name + ' from DSM4 Management? (This will not affect Contacts.)')){
+        if(p.linkedContactId){
+          var linkedC = contacts.filter(function(c){ return c.id === p.linkedContactId; })[0];
+          if(linkedC){ delete linkedC.linkedDsm4Id; saveContacts(); renderContacts(); }
+        }
         dsm4 = dsm4.filter(function(d){ return d.id !== p.id; });
         saveDsm4(); renderDSM4(); closeModal();
       }
@@ -733,8 +737,18 @@
         email: document.getElementById('g_email').value.trim(),
         trailer: document.getElementById('g_trailer').value.trim()
       };
+      if(p.linkedContactId) updated.linkedContactId = p.linkedContactId;
       var idx = dsm4.findIndex(function(d){ return d.id === updated.id; });
       if(idx >= 0) dsm4[idx] = updated; else dsm4.push(updated);
+      if(updated.linkedContactId){
+        var linkedC = contacts.filter(function(c){ return c.id === updated.linkedContactId; })[0];
+        if(linkedC){
+          linkedC.name = updated.name; linkedC.role = updated.role; linkedC.company = updated.company;
+          linkedC.cellPhone = updated.cellPhone; linkedC.officePhone = updated.officePhone;
+          linkedC.email = updated.email; linkedC.trailer = updated.trailer;
+          saveContacts(); renderContacts();
+        }
+      }
       saveDsm4(); renderDSM4(); closeModal();
     });
   }
@@ -768,6 +782,10 @@
     document.getElementById('editPersonBtn').addEventListener('click', function(){ openContactForm(p); });
     document.getElementById('deletePersonBtn').addEventListener('click', function(){
       if(confirm('Remove ' + p.name + ' from the directory?')){
+        if(p.linkedDsm4Id){
+          var linkedD = dsm4.filter(function(d){ return d.id === p.linkedDsm4Id; })[0];
+          if(linkedD){ delete linkedD.linkedContactId; saveDsm4(); renderDSM4(); }
+        }
         contacts = contacts.filter(function(d){ return d.id !== p.id; });
         saveContacts(); renderContacts(); closeModal();
       }
@@ -850,8 +868,18 @@
         email: document.getElementById('f_email').value.trim(),
         trailer: document.getElementById('f_trailer').value.trim()
       };
+      if(p.linkedDsm4Id) updated.linkedDsm4Id = p.linkedDsm4Id;
       var idx = contacts.findIndex(function(d){ return d.id === updated.id; });
       if(idx >= 0) contacts[idx] = updated; else contacts.push(updated);
+      if(updated.linkedDsm4Id){
+        var linkedD = dsm4.filter(function(d){ return d.id === updated.linkedDsm4Id; })[0];
+        if(linkedD){
+          linkedD.name = updated.name; linkedD.role = updated.role; linkedD.company = updated.company;
+          linkedD.cellPhone = updated.cellPhone; linkedD.officePhone = updated.officePhone;
+          linkedD.email = updated.email; linkedD.trailer = updated.trailer;
+          saveDsm4(); renderDSM4();
+        }
+      }
       saveContacts(); renderContacts(); closeModal();
     });
   }
@@ -1182,8 +1210,24 @@
     e.target.value = '';
   });
 
+  function linkDatasets(){
+    var changed = false;
+    dsm4.forEach(function(d){
+      if(d.linkedContactId) return;
+      var match = contacts.filter(function(c){
+        return !c.linkedDsm4Id && c.company === 'JACOBS' && c.name.trim().toLowerCase() === d.name.trim().toLowerCase();
+      })[0];
+      if(match){
+        d.linkedContactId = match.id;
+        match.linkedDsm4Id = d.id;
+        changed = true;
+      }
+    });
+    if(changed){ saveContacts(); saveDsm4(); }
+  }
   loadContacts();
   loadDsm4();
+  linkDatasets();
   loadDocs();
 })();
 </script>
