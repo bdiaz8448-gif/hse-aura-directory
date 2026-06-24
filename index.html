@@ -192,6 +192,8 @@
   .section { display: none; }
   .section.active { display: block; }
   .doc-link-btn { display: block; width: 100%; margin-top: 14px; text-align: center; text-decoration: none; line-height: 52px; }
+  .tel-link { color: #1a6fd6; text-decoration: underline; font-weight: 600; }
+  .hotline-tel { color: #1a1a1a; text-decoration: underline; }
   .sync-row { display: flex; gap: 10px; margin-bottom: 8px; }
   .sync-row button { flex: 1; height: 46px; font-size: 15px; background: #2a2d35; color: #fff; border-color: #444; }
   .sync-row button i { font-style: normal; margin-right: 4px; }
@@ -202,8 +204,8 @@
 <div class="wrap">
   <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
   <div class="hotline-bar">
-    <span>MEDICAL EMERGENCY: (984) 284-7565</span>
-    <span>INCLEMENT WEATHER: (910) 651-5277</span>
+    <span>MEDICAL EMERGENCY: <a class="tel-link hotline-tel" href="tel:+19842847565">(984) 284-7565</a></span>
+    <span>INCLEMENT WEATHER: <a class="tel-link hotline-tel" href="tel:+19106515277">(910) 651-5277</a></span>
   </div>
 
   <div class="tabs">
@@ -270,7 +272,7 @@
 <script>
 (function(){
   var CKEY = 'hse_contacts_v4';
-  var DSM4KEY = 'hse_dsm4_v1';
+  var DSM4KEY = 'hse_dsm4_v2';
   var contacts = [];
   var docs = [];
   var dsm4 = [];
@@ -439,38 +441,21 @@
   ];
 
   var DSM4_STARTER = [
-    ["JACOBS","Byron White","PGRM Director","(843)368-9119","byron.white@jacobs.com",""],
-    ["JACOBS","Cory Evans","Field Manager","(618)380-6318","cory.evans@jacobs.com",""],
-    ["JACOBS","Judy Rivera","Admin Manager","EMAILS ONLY","judy.rivera@jacobs.com",""],
     ["JACOBS","Brent Wise","Construction Manager","(269)243-5461","brent.wise@jacobs.com",""],
-    ["JACOBS","Ed George","FLBN Project Manager","(919)859-9005","ed.george@jacobs.com",""],
     ["JACOBS","Bryan Allen","Assistant CM / V-Planner Lead","(434)470-6298","bryan.allen@jacobs.com",""],
     ["JACOBS","Wesley Debnam","General Superintendent","(423)302-8286","wesley.debnam@jacobs.com",""],
     ["JACOBS","Jeremy Jaramillo (JJ)","Ground Superintendent Lead & Sitewide Rigging SME","(256)225-8152","jeremy.jaramillo@jacobs.com",""],
     ["JACOBS","Tanya Gibby","Level 1 Superintendent Lead","(903)609-6858","tanya.gibby@jacobs.com",""],
     ["JACOBS","Steve Humphrey","Level 2 Superintendent Lead","(423)297-7918","steve.humphrey@jacobs.com",""],
-    ["JACOBS","Fernanda Stanley","HB2 Lead","(910)489-8711","fernanda.stanley@jacobs.com",""],
-    ["JACOBS","Baldemar Diaz","DSM4 Lead","(423)653-8448","baldemar.diaz@jacobs.com",""],
-    ["JACOBS","Michael Fitzpatrick","DSM3 Lead","(920)374-0650","michael.fitzpatrick@jacobs.com",""],
-    ["JACOBS","Jeff Simpson","Sitewide Rigging SME","(678)430-2428","jeff.simpson@jacobs.com",""],
     ["JACOBS","Alec Fortenberry","Pipe Superintendent","(864)360-7492","alec.fortenberry@jacobs.com",""],
     ["JACOBS","Jimmy Cummings","Electrical Superintendent","(910)384-3112","jimmy.cummings@jacobs.com",""],
     ["JACOBS","Kaylean Locklear","Electrical Superintendent","(910)734-0525","kaylean.locklear@jacobs.com",""],
+    ["JACOBS","Jeff Simpson","Sitewide Rigging SME","(678)430-2428","jeff.simpson@jacobs.com",""],
     ["JACOBS","Kevin Beverly","Temp Power Superintendent","(336)326-5146","kevin.beverly@jacobs.com",""],
-    ["JACOBS","Jeremy Reed","Pre-Quals","(618)499-0762","jeremy.reed@jacobs.com",""],
-    ["JACOBS","Marilyn Coello","Admin","EMAILS ONLY","marilyn.coello@jacobs.com",""],
-    ["JACOBS","Ross Wagner","Trainer","(815)970-1136","ross.wagner@jacobs.com",""],
-    ["JACOBS","Jordan Barrios","Fuji Liaison","(804)774-5233","jordan.barrios@jacobs.com",""],
-    ["JACOBS","Matt Slack","Site","(253)301-7922","matt.slack@jacobs.com",""],
-    ["JACOBS","Erick Simpson","CUB","(865)603-5733","erick.simpson@jacobs.com",""],
     ["JACOBS","Charles Goings","HSE","(713)494-4361","charles.goings@jacobs.com",""],
     ["JACOBS","Cesar Lara","HSE","(919)478-2714","cesar.lara@jacobs.com",""],
-    ["JACOBS","Kyle Smith","","(240)304-8109","kyle.smith@jacobs.com",""],
-    ["JACOBS","Beatriz Gonsalez","","(919)417-6691","beatriz.gonsalez@jacobs.com",""],
-    ["JACOBS","Anand Kadari","","(401)654-9908","anand.kadari@jacobs.com",""],
-    ["JACOBS","Jimmy Davis","","(252)943-7793","jimmy.davis@jacobs.com",""],
-    ["JACOBS","Mary Claire Wise","","(919)400-3545","maryclaire.wise@jacobs.com",""],
-    ["JACOBS","Caleb Harris","","(626)327-4866","caleb.harris@jacobs.com",""],
+    ["JACOBS","Baldemar Diaz","HSE","(423)653-8448","baldemar.diaz@jacobs.com",""],
+    ["JACOBS","Ed George","FLBN Project Manager","(919)859-9005","ed.george@jacobs.com",""],
     ["JACOBS","Bean Watts","General Superintendent (Night Shift)","(912)856-3460","bean.watts@jacobs.com",""],
     ["JACOBS","Gerald Radford","Superintendent (Night Shift)","(910)515-0256","gerald.radford@jacobs.com",""],
     ["JACOBS","Stephen Paine","Site HSE (Night Shift)","(540)392-7407","stephen.paine@jacobs.com",""],
@@ -694,11 +679,12 @@
       + '<p class="topsub">'+escapeHtml(p.role||'')+(p.role?' &middot; ':'')+escapeHtml(p.company||'')+'</p></div>'
       + '</div>'
       + '<table>'
-      + row('Cell', p.cellPhone)
-      + row('Office phone', p.officePhone)
+      + phoneRow('Cell', p.cellPhone)
+      + phoneRow('Office phone', p.officePhone)
       + row('Email', p.email)
       + row('Trailer / office', p.trailer)
       + '</table>'
+      + saveToContactsBtnHtml(p)
       + '<div class="modal-btns">'
       + '<button id="editDsm4Btn">Edit</button>'
       + '<button class="danger" id="deleteDsm4Btn">Delete</button>'
@@ -766,11 +752,12 @@
       + '<p class="topsub">'+escapeHtml(p.role||'')+(p.role?' &middot; ':'')+escapeHtml(p.company||'')+'</p></div>'
       + '</div>'
       + '<table>'
-      + row('Cell', p.cellPhone)
-      + row('Office phone', p.officePhone)
+      + phoneRow('Cell', p.cellPhone)
+      + phoneRow('Office phone', p.officePhone)
       + row('Email', p.email)
       + row('Trailer / office', p.trailer)
       + '</table>'
+      + saveToContactsBtnHtml(p)
       + '<div class="modal-btns">'
       + '<button id="editPersonBtn">Edit</button>'
       + '<button class="danger" id="deletePersonBtn">Delete</button>'
@@ -789,6 +776,46 @@
   function row(label, val){
     if(!val) return '';
     return '<tr><td class="lbl">'+label+'</td><td class="val">'+escapeHtml(val)+'</td></tr>';
+  }
+  function telHref(numStr){
+    var digits = numStr.replace(/[^\d+]/g,'');
+    return 'tel:' + digits;
+  }
+  function phoneRow(label, val){
+    if(!val) return '';
+    var upper = val.toUpperCase();
+    if(upper.indexOf('EMAILS ONLY') !== -1 || !/\d/.test(val)){
+      return '<tr><td class="lbl">'+label+'</td><td class="val">'+escapeHtml(val)+'</td></tr>';
+    }
+    var parts = val.split('/').map(function(s){ return s.trim(); }).filter(Boolean);
+    var linksHtml = parts.map(function(p){
+      return '<a class="tel-link" href="'+telHref(p)+'">'+escapeHtml(p)+'</a>';
+    }).join(' / ');
+    return '<tr><td class="lbl">'+label+'</td><td class="val">'+linksHtml+'</td></tr>';
+  }
+  function vcardText(p){
+    var lines = ['BEGIN:VCARD','VERSION:3.0'];
+    lines.push('FN:' + (p.name||''));
+    if(p.company) lines.push('ORG:' + p.company);
+    if(p.role) lines.push('TITLE:' + p.role);
+    if(p.cellPhone && /\d/.test(p.cellPhone)){
+      p.cellPhone.split('/').forEach(function(num){
+        lines.push('TEL;TYPE=CELL:' + num.trim());
+      });
+    }
+    if(p.officePhone && /\d/.test(p.officePhone)){
+      p.officePhone.split('/').forEach(function(num){
+        lines.push('TEL;TYPE=WORK:' + num.trim());
+      });
+    }
+    if(p.email) lines.push('EMAIL:' + p.email);
+    if(p.trailer) lines.push('NOTE:Trailer/office: ' + p.trailer);
+    lines.push('END:VCARD');
+    return lines.join('\r\n');
+  }
+  function saveToContactsBtnHtml(p){
+    var href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(vcardText(p));
+    return '<a class="primary doc-link-btn" href="'+href+'" download="'+escapeHtml((p.name||'contact').replace(/[^a-z0-9]+/gi,'_'))+'.vcf">Save to Contacts</a>';
   }
   function openContactForm(existing){
     var p = existing || {id:'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:'', role:'', company:'', cellPhone:'', officePhone:'', email:'', trailer:''};
