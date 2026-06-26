@@ -225,6 +225,16 @@
   .notify-btn { display: block; width: 100%; height: 58px; border-radius: 10px; background: #2a2d35; color: #fff; border: 1px solid #444; font-size: 17px; font-weight: 700; margin-top: 6px; }
   .notify-msg-box { background: #f5f0e0; border: 1px solid #d8c98a; border-radius: 8px; padding: 12px; font-size: 14px; margin: 12px 0; line-height: 1.4; }
   .notify-warn { font-size: 13px; color: #a01818; margin: 0 0 10px; }
+  .emergency-top-btn {
+    width: 100%;
+    background: #C0392B;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .emergency-top-btn:active { background: #a3291d; }
+  #lockStatusBtn.unlocked { background: #2f6e3f !important; color: #fff !important; border-color: #2f6e3f !important; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -233,16 +243,13 @@
 <div class="wrap">
   <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
   <p class="sync-status" id="syncStatus">Connecting...</p>
-  <div class="hotline-bar">
-    <span>MEDICAL EMERGENCY: <a class="tel-link hotline-tel" href="tel:+19842847565">(984) 284-7565</a></span>
-  </div>
+  <button class="hotline-bar emergency-top-btn" id="topEmergencyBtn">EMERGENCY</button>
 
   <div class="tabs">
     <button class="tab-btn active" id="tabContacts">Contacts</button>
     <button class="tab-btn" id="tabDSM4">DSM4 Management</button>
     <button class="tab-btn" id="tabDSM3">DSM3 Management</button>
     <button class="tab-btn" id="tabDocs">Permits &amp; documents</button>
-    <button class="tab-btn" id="tabEmergency">Emergency</button>
   </div>
 
   <div class="sync-row">
@@ -251,6 +258,11 @@
     <input type="file" id="importFile" accept="application/json" style="display:none;">
   </div>
   <p class="sync-hint">Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it.</p>
+
+  <div class="sync-row">
+    <button id="lockStatusBtn">&#128274; Locked &mdash; tap to unlock editing</button>
+    <button id="changePinBtn" style="display:none;">Change edit PIN</button>
+  </div>
 
   <div class="section active" id="sectionContacts">
     <div class="toolbar">
@@ -295,6 +307,7 @@
   </div>
 
   <div class="section" id="sectionEmergency">
+    <button class="building-subtab-btn" id="backFromEmergencyBtn" style="margin-bottom:10px; width:100%;">&larr; Back to Contacts</button>
     <div class="building-subtabs">
       <button class="building-subtab-btn active" id="emergSubDSM4">Emergency &ndash; DSM4</button>
       <button class="building-subtab-btn" id="emergSubDSM3">Emergency &ndash; DSM3</button>
@@ -336,6 +349,8 @@
   try{ db.enablePersistence({synchronizeTabs:true}).catch(function(e){ console.warn('Offline persistence unavailable:', e.message); }); }catch(e){}
 
   var contacts = [];
+  var editPin = '1234';
+  var EDIT_UNLOCK_KEY = 'hseEditUnlocked';
   var docs = [];
   var dsm4 = [];
   var dsm3 = [];
@@ -590,7 +605,6 @@
     document.getElementById('tabDSM4').classList.toggle('active', tab === 'dsm4');
     document.getElementById('tabDSM3').classList.toggle('active', tab === 'dsm3');
     document.getElementById('tabDocs').classList.toggle('active', tab === 'docs');
-    document.getElementById('tabEmergency').classList.toggle('active', tab === 'emergency');
     document.getElementById('sectionContacts').classList.toggle('active', tab === 'contacts');
     document.getElementById('sectionDSM4').classList.toggle('active', tab === 'dsm4');
     document.getElementById('sectionDSM3').classList.toggle('active', tab === 'dsm3');
@@ -604,7 +618,8 @@
   document.getElementById('tabDSM4').addEventListener('click', function(){ setTab('dsm4'); });
   document.getElementById('tabDSM3').addEventListener('click', function(){ setTab('dsm3'); });
   document.getElementById('tabDocs').addEventListener('click', function(){ setTab('docs'); });
-  document.getElementById('tabEmergency').addEventListener('click', function(){ setTab('emergency'); });
+  document.getElementById('topEmergencyBtn').addEventListener('click', function(){ setTab('emergency'); });
+  document.getElementById('backFromEmergencyBtn').addEventListener('click', function(){ setTab('contacts'); });
 
   /* ---------- SORT PRIORITY ---------- */
   function isJacobs(company){
@@ -652,6 +667,46 @@
       el.textContent = 'Live -- syncing across all devices';
       el.className = 'sync-status online';
     }
+  }
+
+  /* ---------- EDIT ACCESS PIN GATE ----------
+     NOTE: this is a convenience gate, not real security. Firestore rules remain
+     open (no auth system), so the PIN itself is readable by anyone who opens
+     this file's source or inspects the Firestore document directly. It stops
+     casual taps from adding/editing/deleting, it does not stop a determined
+     person who looks at the code. */
+  function isUnlocked(){ return sessionStorage.getItem(EDIT_UNLOCK_KEY) === '1'; }
+  function setUnlocked(val){
+    if(val) sessionStorage.setItem(EDIT_UNLOCK_KEY, '1');
+    else sessionStorage.removeItem(EDIT_UNLOCK_KEY);
+    updateLockUI();
+  }
+  function updateLockUI(){
+    var btn = document.getElementById('lockStatusBtn');
+    var pinBtn = document.getElementById('changePinBtn');
+    if(!btn) return;
+    if(isUnlocked()){
+      btn.innerHTML = '&#128275; Editing unlocked &mdash; tap to lock';
+      btn.classList.add('unlocked');
+      pinBtn.style.display = 'inline-block';
+    } else {
+      btn.innerHTML = '&#128274; Locked &mdash; tap to unlock editing';
+      btn.classList.remove('unlocked');
+      pinBtn.style.display = 'none';
+    }
+  }
+  function requireUnlock(action){
+    if(isUnlocked()){ action(); return; }
+    var entered = prompt('Enter edit PIN to add, edit, or delete:');
+    if(entered === null) return;
+    if(entered === editPin){ setUnlocked(true); action(); }
+    else alert('Incorrect PIN.');
+  }
+  function seedConfigIfEmpty(){
+    return db.collection('config').doc('app').get().then(function(doc){
+      if(doc.exists) return;
+      return db.collection('config').doc('app').set({editPin: '1234'});
+    }).catch(function(err){ console.error('Seeding config failed:', err); });
   }
   function populateContactFilters(){
     var roleSel = document.getElementById('roleFilter');
@@ -777,15 +832,17 @@
       + '</div>';
     document.getElementById('overlay').style.display = 'flex';
     document.getElementById('closeDsm4DetailBtn').addEventListener('click', closeModal);
-    document.getElementById('editDsm4Btn').addEventListener('click', function(){ openDsm4Form(p); });
+    document.getElementById('editDsm4Btn').addEventListener('click', function(){ requireUnlock(function(){ openDsm4Form(p); }); });
     document.getElementById('deleteDsm4Btn').addEventListener('click', function(){
-      if(confirm('Remove ' + p.name + ' from DSM4 Management? (This will not affect Contacts.)')){
-        if(p.linkedContactId){
-          db.collection('contacts').doc(p.linkedContactId).update({linkedDsm4Id: firebase.firestore.FieldValue.delete()}).catch(function(){});
+      requireUnlock(function(){
+        if(confirm('Remove ' + p.name + ' from DSM4 Management? (This will not affect Contacts.)')){
+          if(p.linkedContactId){
+            db.collection('contacts').doc(p.linkedContactId).update({linkedDsm4Id: firebase.firestore.FieldValue.delete()}).catch(function(){});
+          }
+          db.collection('dsm4').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
+          closeModal();
         }
-        db.collection('dsm4').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
-        closeModal();
-      }
+      });
     });
   }
   function openDsm4Form(existing){
@@ -912,15 +969,17 @@
       + '</div>';
     document.getElementById('overlay').style.display = 'flex';
     document.getElementById('closeDsm3DetailBtn').addEventListener('click', closeModal);
-    document.getElementById('editDsm3Btn').addEventListener('click', function(){ openDsm3Form(p); });
+    document.getElementById('editDsm3Btn').addEventListener('click', function(){ requireUnlock(function(){ openDsm3Form(p); }); });
     document.getElementById('deleteDsm3Btn').addEventListener('click', function(){
-      if(confirm('Remove ' + p.name + ' from DSM3 Management? (This will not affect Contacts.)')){
-        if(p.linkedContactId){
-          db.collection('contacts').doc(p.linkedContactId).update({linkedDsm3Id: firebase.firestore.FieldValue.delete()}).catch(function(){});
+      requireUnlock(function(){
+        if(confirm('Remove ' + p.name + ' from DSM3 Management? (This will not affect Contacts.)')){
+          if(p.linkedContactId){
+            db.collection('contacts').doc(p.linkedContactId).update({linkedDsm3Id: firebase.firestore.FieldValue.delete()}).catch(function(){});
+          }
+          db.collection('dsm3').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
+          closeModal();
         }
-        db.collection('dsm3').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
-        closeModal();
-      }
+      });
     });
   }
   function openDsm3Form(existing){
@@ -995,15 +1054,17 @@
       + '</div>';
     document.getElementById('overlay').style.display = 'flex';
     document.getElementById('closeDetailBtn').addEventListener('click', closeModal);
-    document.getElementById('editPersonBtn').addEventListener('click', function(){ openContactForm(p); });
+    document.getElementById('editPersonBtn').addEventListener('click', function(){ requireUnlock(function(){ openContactForm(p); }); });
     document.getElementById('deletePersonBtn').addEventListener('click', function(){
-      if(confirm('Remove ' + p.name + ' from the directory?')){
-        if(p.linkedDsm4Id){
-          db.collection('dsm4').doc(p.linkedDsm4Id).update({linkedContactId: firebase.firestore.FieldValue.delete()}).catch(function(){});
+      requireUnlock(function(){
+        if(confirm('Remove ' + p.name + ' from the directory?')){
+          if(p.linkedDsm4Id){
+            db.collection('dsm4').doc(p.linkedDsm4Id).update({linkedContactId: firebase.firestore.FieldValue.delete()}).catch(function(){});
+          }
+          db.collection('contacts').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
+          closeModal();
         }
-        db.collection('contacts').doc(p.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
-        closeModal();
-      }
+      });
     });
   }
   function row(label, val){
@@ -1064,6 +1125,10 @@
       + field('f_office','Office phone', p.officePhone)
       + field('f_email','Email', p.email)
       + field('f_trailer','Trailer / office location', p.trailer)
+      + '<div class="field"><label>Management rosters</label>'
+      + '<label style="display:flex; align-items:center; gap:8px; font-size:14px; color:#1a1a1a; margin-bottom:6px;"><input type="checkbox" id="f_addDSM4" style="width:18px; height:18px;" '+(p.linkedDsm4Id?'checked':'')+'> Add to DSM4 Management</label>'
+      + '<label style="display:flex; align-items:center; gap:8px; font-size:14px; color:#1a1a1a;"><input type="checkbox" id="f_addDSM3" style="width:18px; height:18px;" '+(p.linkedDsm3Id?'checked':'')+'> Add to DSM3 Management</label>'
+      + '</div>'
       + '<div class="field"><label>Emergency notify lists</label>'
       + '<label style="display:flex; align-items:center; gap:8px; font-size:14px; color:#1a1a1a; margin-bottom:6px;"><input type="checkbox" id="f_notifyDSM4" style="width:18px; height:18px;" '+(p.notifyDSM4?'checked':'')+'> Notify &ndash; DSM4 Emergency</label>'
       + '<label style="display:flex; align-items:center; gap:8px; font-size:14px; color:#1a1a1a;"><input type="checkbox" id="f_notifyDSM3" style="width:18px; height:18px;" '+(p.notifyDSM3?'checked':'')+'> Notify &ndash; DSM3 Emergency</label>'
@@ -1077,6 +1142,8 @@
     document.getElementById('saveFormBtn').addEventListener('click', function(){
       var name = document.getElementById('f_name').value.trim();
       if(!name){ document.getElementById('f_name').focus(); return; }
+      var wantsDSM4 = document.getElementById('f_addDSM4').checked;
+      var wantsDSM3 = document.getElementById('f_addDSM3').checked;
       var updated = {
         name: name,
         role: document.getElementById('f_role').value.trim(),
@@ -1088,23 +1155,37 @@
         notifyDSM4: document.getElementById('f_notifyDSM4').checked,
         notifyDSM3: document.getElementById('f_notifyDSM3').checked
       };
-      if(p.linkedDsm4Id) updated.linkedDsm4Id = p.linkedDsm4Id;
-      if(p.linkedDsm3Id) updated.linkedDsm3Id = p.linkedDsm3Id;
+      var rosterFields = {name: updated.name, role: updated.role, company: updated.company, cellPhone: updated.cellPhone, officePhone: updated.officePhone, email: updated.email, trailer: updated.trailer};
+
+      if(wantsDSM4){
+        if(p.linkedDsm4Id){
+          updated.linkedDsm4Id = p.linkedDsm4Id;
+          db.collection('dsm4').doc(p.linkedDsm4Id).update(rosterFields).catch(function(){});
+        } else {
+          var newDsm4Id = 'dsm4_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+          updated.linkedDsm4Id = newDsm4Id;
+          var dsm4Doc = Object.assign({linkedContactId: p.id}, rosterFields);
+          db.collection('dsm4').doc(newDsm4Id).set(dsm4Doc).catch(function(){});
+        }
+      } else if(p.linkedDsm4Id){
+        db.collection('dsm4').doc(p.linkedDsm4Id).delete().catch(function(){});
+      }
+
+      if(wantsDSM3){
+        if(p.linkedDsm3Id){
+          updated.linkedDsm3Id = p.linkedDsm3Id;
+          db.collection('dsm3').doc(p.linkedDsm3Id).update(rosterFields).catch(function(){});
+        } else {
+          var newDsm3Id = 'dsm3_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+          updated.linkedDsm3Id = newDsm3Id;
+          var dsm3Doc = Object.assign({linkedContactId: p.id}, rosterFields);
+          db.collection('dsm3').doc(newDsm3Id).set(dsm3Doc).catch(function(){});
+        }
+      } else if(p.linkedDsm3Id){
+        db.collection('dsm3').doc(p.linkedDsm3Id).delete().catch(function(){});
+      }
+
       db.collection('contacts').doc(p.id).set(updated).catch(function(err){ alert('Could not save: ' + err.message); });
-      if(updated.linkedDsm4Id){
-        db.collection('dsm4').doc(updated.linkedDsm4Id).update({
-          name: updated.name, role: updated.role, company: updated.company,
-          cellPhone: updated.cellPhone, officePhone: updated.officePhone,
-          email: updated.email, trailer: updated.trailer
-        }).catch(function(){});
-      }
-      if(updated.linkedDsm3Id){
-        db.collection('dsm3').doc(updated.linkedDsm3Id).update({
-          name: updated.name, role: updated.role, company: updated.company,
-          cellPhone: updated.cellPhone, officePhone: updated.officePhone,
-          email: updated.email, trailer: updated.trailer
-        }).catch(function(){});
-      }
       closeModal();
     });
   }
@@ -1134,11 +1215,26 @@
     return uniqueSorted(nums);
   }
 
+  function gatherNotifyContacts(buildingKey){
+    var field = buildingKey === 'DSM4' ? 'notifyDSM4' : 'notifyDSM3';
+    return contacts.filter(function(c){ return c[field]; })
+      .sort(function(a,b){ return compareKeys(contactSortKey(a), contactSortKey(b)); })
+      .map(function(c){ return {name: c.name, role: c.role||'', hasPhone: !!c.cellPhone}; });
+  }
+
+  function recipientListHtml(buildingKey){
+    var list = gatherNotifyContacts(buildingKey);
+    if(!list.length) return '';
+    return '<ul class="emergency-list" style="margin:8px 0 0;">' + list.map(function(p){
+      return '<li>'+escapeHtml(p.name)+(p.role?' &mdash; '+escapeHtml(p.role):'')+(p.hasPhone?'':' <span style="color:#a01818;">(no cell phone on file)</span>')+'</li>';
+    }).join('') + '</ul>';
+  }
+
   function renderEmergencyContent(){
     document.getElementById('emergSubDSM4').classList.toggle('active', emergencyBuilding === 'DSM4');
     document.getElementById('emergSubDSM3').classList.toggle('active', emergencyBuilding === 'DSM3');
     var building = emergencyBuilding;
-    var recipientCount = gatherNotifyNumbers(building).length;
+    var recipientCount = gatherNotifyContacts(building).length;
     var html =
       '<div class="emergency-call-row">'
       + '<a class="emergency-call-btn clinic" href="tel:'+EMERGENCY_CLINIC_NUM+'">'
@@ -1186,10 +1282,12 @@
     body.className = '';
     var msg = emergencyMessageText(building);
     var recipientCount = gatherNotifyNumbers(building).length;
+    var contactList = gatherNotifyContacts(building);
     body.innerHTML =
       '<p class="topname">Notify Building Management</p>'
-      + (recipientCount === 0 ? '<p class="notify-warn">No contacts are currently tagged to receive this text for '+building+'. Tag people in Contacts &rarr; Edit &rarr; Emergency notify lists.</p>' : '')
-      + '<p style="font-size:14px; color:#555; margin:0 0 4px;">This message will be sent to '+recipientCount+' tagged contact'+(recipientCount===1?'':'s')+' for '+building+':</p>'
+      + (contactList.length === 0 ? '<p class="notify-warn">No contacts are currently tagged to receive this text for '+building+'. Tag people in Contacts &rarr; Edit &rarr; Emergency notify lists.</p>' : '')
+      + '<p style="font-size:14px; color:#555; margin:0 0 4px;">This message will be sent to '+contactList.length+' tagged contact'+(contactList.length===1?'':'s')+' for '+building+':</p>'
+      + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
       + '<div class="modal-btns">'
       + '<button class="danger" id="notifySendBtn">Send</button>'
@@ -1206,6 +1304,7 @@
     body.innerHTML =
       '<p class="topname">Are you sure?</p>'
       + '<p style="font-size:14px; color:#222; margin:0 0 8px;">This will open your Messages app addressed to everyone tagged for <b>'+building+'</b> emergency notify, with this text:</p>'
+      + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
       + '<div class="modal-btns">'
       + '<button class="danger" id="notifyConfirmBtn">Confirm &amp; Open Messages</button>'
@@ -1318,13 +1417,15 @@
       overlay.classList.remove('doc-viewer-open');
       closeModal();
     });
-    document.getElementById('editDocBtn').addEventListener('click', function(){ openDocForm(d); });
+    document.getElementById('editDocBtn').addEventListener('click', function(){ requireUnlock(function(){ openDocForm(d); }); });
     document.getElementById('deleteDocBtn').addEventListener('click', function(){
-      if(confirm('Remove "' + d.title + '" from the directory?')){
-        db.collection('permitDocs').doc(d.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
-        overlay.classList.remove('doc-viewer-open');
-        closeModal();
-      }
+      requireUnlock(function(){
+        if(confirm('Remove "' + d.title + '" from the directory?')){
+          db.collection('permitDocs').doc(d.id).delete().catch(function(err){ alert('Could not delete: ' + err.message); });
+          overlay.classList.remove('doc-viewer-open');
+          closeModal();
+        }
+      });
     });
   }
   function openDocForm(existing){
@@ -1454,18 +1555,18 @@
   document.getElementById('companyFilter').addEventListener('change', renderContacts);
   document.getElementById('dsm4SearchBox').addEventListener('input', renderDSM4);
   document.getElementById('dsm4RoleFilter').addEventListener('change', renderDSM4);
-  document.getElementById('addDsm4Btn').addEventListener('click', function(){ openDsm4Form(null); });
+  document.getElementById('addDsm4Btn').addEventListener('click', function(){ requireUnlock(function(){ openDsm4Form(null); }); });
   document.getElementById('dsm3SearchBox').addEventListener('input', renderDSM3);
   document.getElementById('dsm3RoleFilter').addEventListener('change', renderDSM3);
-  document.getElementById('addDsm3Btn').addEventListener('click', function(){ openDsm3Form(null); });
-  document.getElementById('addBtn').addEventListener('click', function(){ openContactForm(null); });
+  document.getElementById('addDsm3Btn').addEventListener('click', function(){ requireUnlock(function(){ openDsm3Form(null); }); });
+  document.getElementById('addBtn').addEventListener('click', function(){ requireUnlock(function(){ openContactForm(null); }); });
 
   document.getElementById('emergSubDSM4').addEventListener('click', function(){ emergencyBuilding = 'DSM4'; renderEmergencyContent(); });
   document.getElementById('emergSubDSM3').addEventListener('click', function(){ emergencyBuilding = 'DSM3'; renderEmergencyContent(); });
 
   document.getElementById('docSearchBox').addEventListener('input', renderDocs);
   document.getElementById('docCategoryFilter').addEventListener('change', renderDocs);
-  document.getElementById('addDocBtn').addEventListener('click', function(){ openDocForm(null); });
+  document.getElementById('addDocBtn').addEventListener('click', function(){ requireUnlock(function(){ openDocForm(null); }); });
 
   document.getElementById('overlay').addEventListener('click', function(e){ if(e.target.id === 'overlay') closeModal(); });
 
@@ -1516,7 +1617,7 @@
     }).catch(function(err){ console.error('Linking pass failed:', err); });
   }
 
-  Promise.all([seedContactsIfEmpty(), seedDsm4IfEmpty(), seedDsm3IfEmpty()]).then(function(){
+  Promise.all([seedContactsIfEmpty(), seedDsm4IfEmpty(), seedDsm3IfEmpty(), seedConfigIfEmpty()]).then(function(){
     return linkDatasetsOnce();
   }).then(function(){
     db.collection('contacts').onSnapshot(function(snapshot){
@@ -1533,6 +1634,21 @@
       dsm3 = snapshot.docs.map(function(doc){ var d = doc.data(); d.id = doc.id; return d; });
       renderDSM3();
     }, function(err){ console.error('DSM3 sync error:', err); });
+    db.collection('config').doc('app').onSnapshot(function(doc){
+      if(doc.exists && doc.data().editPin) editPin = doc.data().editPin;
+    }, function(err){ console.error('Config sync error:', err); });
+  });
+  updateLockUI();
+  document.getElementById('lockStatusBtn').addEventListener('click', function(){
+    if(isUnlocked()) setUnlocked(false);
+    else requireUnlock(function(){});
+  });
+  document.getElementById('changePinBtn').addEventListener('click', function(){
+    var next = prompt('Set a new edit PIN (share only with the people you want to be able to add/edit/delete):');
+    if(!next) return;
+    db.collection('config').doc('app').set({editPin: next}).then(function(){
+      alert('Edit PIN updated. This syncs to every device live.');
+    }).catch(function(err){ alert('Could not save PIN: ' + err.message); });
   });
   loadDocs();
 })();
