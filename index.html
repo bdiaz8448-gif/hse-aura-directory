@@ -235,9 +235,6 @@
   }
   .emergency-top-btn:active { background: #a3291d; }
   #lockStatusBtn.unlocked { background: #2f6e3f !important; color: #fff !important; border-color: #2f6e3f !important; }
-  .lang-toggle { display: flex; justify-content: center; gap: 6px; margin: 0 0 10px; }
-  .lang-toggle-btn { width: 56px; height: 32px; font-size: 13px; font-weight: 700; border-radius: 6px; border: 1px solid #444; background: #2a2d35; color: #aaa; cursor: pointer; }
-  .lang-toggle-btn.active { background: #C9A84C; color: #1a1a1a; border-color: #C9A84C; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -246,10 +243,6 @@
 <div class="wrap">
   <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
   <p class="sync-status" id="syncStatus">Connecting...</p>
-  <div class="lang-toggle" id="langToggle">
-    <button class="lang-toggle-btn active" id="langEnBtn">EN</button>
-    <button class="lang-toggle-btn" id="langEsBtn">ES</button>
-  </div>
   <button class="hotline-bar emergency-top-btn" id="topEmergencyBtn" data-en="EMERGENCY" data-es="EMERGENCIA">EMERGENCY</button>
 
   <div class="tabs">
@@ -374,8 +367,10 @@
       var val = uiLang === 'es' ? el.getAttribute('data-es-ph') : el.getAttribute('data-en-ph');
       if(val !== null) el.setAttribute('placeholder', val);
     });
-    document.getElementById('langEnBtn').classList.toggle('active', uiLang === 'en');
-    document.getElementById('langEsBtn').classList.toggle('active', uiLang === 'es');
+    var enBtn = document.getElementById('langEnBtn');
+    var esBtn = document.getElementById('langEsBtn');
+    if(enBtn) enBtn.classList.toggle('active', uiLang === 'en');
+    if(esBtn) esBtn.classList.toggle('active', uiLang === 'es');
     updateLockUI();
     if(document.getElementById('sectionContacts').classList.contains('active')) renderContacts();
     if(document.getElementById('sectionDSM4').classList.contains('active')) renderDSM4();
@@ -1681,8 +1676,6 @@
   });
   updateLockUI();
   applyLang();
-  document.getElementById('langEnBtn').addEventListener('click', function(){ setLang('en'); });
-  document.getElementById('langEsBtn').addEventListener('click', function(){ setLang('es'); });
   document.getElementById('lockStatusBtn').addEventListener('click', function(){
     if(isUnlocked()) setUnlocked(false);
     else requireUnlock(function(){});
