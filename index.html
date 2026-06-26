@@ -1240,7 +1240,8 @@
       if(!c.cellPhone) return;
       c.cellPhone.split('/').forEach(function(n){
         var digits = n.replace(/[^\d]/g,'');
-        if(digits.length >= 10) nums.push(digits);
+        if(digits.length === 10) nums.push('+1' + digits);
+        else if(digits.length === 11 && digits.charAt(0) === '1') nums.push('+' + digits);
       });
     });
     return uniqueSorted(nums);
@@ -1334,18 +1335,29 @@
     document.getElementById('notifySendBtn').addEventListener('click', function(){ openNotifyFinalConfirm(building); });
   }
 
+  function isIosDevice(){
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  }
+
   function openNotifyFinalConfirm(building){
     var body = document.getElementById('modalBody');
     var msg = emergencyMessageText(building);
     var nums = gatherNotifyNumbers(building);
-    var firstName = '';
-    var contactList = gatherNotifyContacts(building);
-    if(contactList.length && contactList[0].hasPhone) firstName = contactList[0].name;
+    var ios = isIosDevice();
+    var explainEn, explainEs;
+    if(ios){
+      explainEn = 'iPhones only let a webpage address one person at a time. This will open Messages addressed to the first tagged number, with the text already filled in. The other numbers are listed below &mdash; add them to the &ldquo;To&rdquo; field yourself to include everyone.';
+      explainEs = 'Los iPhone solo permiten que una p&aacute;gina web dirija a una persona a la vez. Esto abrir&aacute; Mensajes dirigido al primer n&uacute;mero marcado, con el texto ya completado. Los dem&aacute;s n&uacute;meros aparecen abajo &mdash; agr&eacute;guelos usted mismo al campo &ldquo;Para&rdquo; para incluir a todos.';
+    } else {
+      explainEn = 'This will try to open Messages addressed to all '+nums.length+' tagged numbers as a group, with the text already filled in. If your phone only shows one person, add the rest from the list below.';
+      explainEs = 'Esto intentar&aacute; abrir Mensajes dirigido a los '+nums.length+' n&uacute;meros marcados como grupo, con el texto ya completado. Si su tel&eacute;fono solo muestra una persona, agregue al resto desde la lista de abajo.';
+    }
     body.innerHTML =
       '<p class="topname">Are you sure? <span style="color:#2a5dab; font-size:14px;">/ &iquest;Est&aacute; seguro?</span></p>'
-      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">Phones can&rsquo;t reliably text a whole group from one tap. This will open Messages addressed to <b>'+escapeHtml(firstName||'the first contact')+'</b> with the text below, and copy the rest of the numbers so you can paste them into the &ldquo;To&rdquo; field to add everyone:<br><span style="color:#2a5dab;">Los tel&eacute;fonos no pueden enviar un mensaje confiable a todo un grupo con un solo toque. Esto abrir&aacute; Mensajes dirigido a <b>'+escapeHtml(firstName||'el primer contacto')+'</b> con el siguiente texto, y copiar&aacute; los dem&aacute;s n&uacute;meros para que los pegue en el campo &ldquo;Para&rdquo; y agregue a todos:</span></p>'
+      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">'+explainEn+'<br><span style="color:#2a5dab;">'+explainEs+'</span></p>'
       + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
+      + '<p style="font-size:12px; color:#777; margin:8px 0 0;">The message text has also been copied to your clipboard as a backup, in case your phone doesn&rsquo;t fill it in automatically.<br><span style="color:#999;">El texto tambi&eacute;n se ha copiado como respaldo, en caso de que su tel&eacute;fono no lo complete autom&aacute;ticamente.</span></p>'
       + '<div class="modal-btns">'
       + '<button class="danger" id="notifyConfirmBtn">Confirm &amp; Open Messages <span style="opacity:.8;">/ Confirmar y Abrir Mensajes</span></button>'
       + '<button id="notifyFinalCancelBtn">Cancel <span style="opacity:.6;">/ Cancelar</span></button>'
@@ -1361,24 +1373,26 @@
     var nums = gatherNotifyNumbers(building);
     var msg = emergencyMessageText(building);
     if(!nums.length) return;
-    if(nums.length > 1){
-      var rest = nums.slice(1).join(', ');
-      try {
-        if(navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(rest);
-        } else {
-          var ta = document.createElement('textarea');
-          ta.value = rest;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-      } catch(e){ console.error('Clipboard copy failed:', e); }
-    }
-    var href = 'sms:' + nums[0] + '?body=' + encodeURIComponent(msg);
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(msg);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = msg;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch(e){ console.error('Clipboard copy failed:', e); }
+    // iPhones cap a web sms: link to one recipient no matter how it's
+    // formatted, so we don't waste the attempt there -- just open to the
+    // first number. Android and most other phones generally do honor a
+    // comma-separated recipient list, so we try the full group there.
+    var recipients = isIosDevice() ? nums[0] : nums.join(',');
+    var href = 'sms:' + recipients + '?&body=' + encodeURIComponent(msg);
     window.location.href = href;
   }
 
