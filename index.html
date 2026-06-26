@@ -1250,14 +1250,14 @@
     var field = buildingKey === 'DSM4' ? 'notifyDSM4' : 'notifyDSM3';
     return contacts.filter(function(c){ return c[field]; })
       .sort(function(a,b){ return compareKeys(contactSortKey(a), contactSortKey(b)); })
-      .map(function(c){ return {name: c.name, role: c.role||'', hasPhone: !!c.cellPhone}; });
+      .map(function(c){ return {name: c.name, role: c.role||'', cellPhone: c.cellPhone||'', hasPhone: !!c.cellPhone}; });
   }
 
   function recipientListHtml(buildingKey){
     var list = gatherNotifyContacts(buildingKey);
     if(!list.length) return '';
     return '<ul class="emergency-list" style="margin:8px 0 0;">' + list.map(function(p){
-      return '<li>'+escapeHtml(p.name)+(p.role?' &mdash; '+escapeHtml(p.role):'')+(p.hasPhone?'':' <span style="color:#a01818;">(no cell phone on file)</span>')+'</li>';
+      return '<li>'+escapeHtml(p.name)+(p.role?' &mdash; '+escapeHtml(p.role):'')+(p.hasPhone?' &mdash; '+escapeHtml(p.cellPhone):' <span style="color:#a01818;">(no cell phone on file)</span>')+'</li>';
     }).join('') + '</ul>';
   }
 
@@ -1337,9 +1337,13 @@
   function openNotifyFinalConfirm(building){
     var body = document.getElementById('modalBody');
     var msg = emergencyMessageText(building);
+    var nums = gatherNotifyNumbers(building);
+    var firstName = '';
+    var contactList = gatherNotifyContacts(building);
+    if(contactList.length && contactList[0].hasPhone) firstName = contactList[0].name;
     body.innerHTML =
       '<p class="topname">Are you sure? <span style="color:#2a5dab; font-size:14px;">/ &iquest;Est&aacute; seguro?</span></p>'
-      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">This will open your Messages app addressed to everyone tagged for <b>'+building+'</b> emergency notify, with this text:<br><span style="color:#2a5dab;">Esto abrir&aacute; su aplicaci&oacute;n de Mensajes dirigida a todos los marcados para la notificaci&oacute;n de emergencia de <b>'+building+'</b>, con este texto:</span></p>'
+      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">Phones can&rsquo;t reliably text a whole group from one tap. This will open Messages addressed to <b>'+escapeHtml(firstName||'the first contact')+'</b> with the text below, and copy the rest of the numbers so you can paste them into the &ldquo;To&rdquo; field to add everyone:<br><span style="color:#2a5dab;">Los tel&eacute;fonos no pueden enviar un mensaje confiable a todo un grupo con un solo toque. Esto abrir&aacute; Mensajes dirigido a <b>'+escapeHtml(firstName||'el primer contacto')+'</b> con el siguiente texto, y copiar&aacute; los dem&aacute;s n&uacute;meros para que los pegue en el campo &ldquo;Para&rdquo; y agregue a todos:</span></p>'
       + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
       + '<div class="modal-btns">'
@@ -1356,7 +1360,25 @@
   function sendNotifySms(building){
     var nums = gatherNotifyNumbers(building);
     var msg = emergencyMessageText(building);
-    var href = 'sms:' + nums.join(',') + '?body=' + encodeURIComponent(msg);
+    if(!nums.length) return;
+    if(nums.length > 1){
+      var rest = nums.slice(1).join(', ');
+      try {
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(rest);
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = rest;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+      } catch(e){ console.error('Clipboard copy failed:', e); }
+    }
+    var href = 'sms:' + nums[0] + '?body=' + encodeURIComponent(msg);
     window.location.href = href;
   }
 
