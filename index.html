@@ -206,7 +206,7 @@
 
   /* Emergency tab */
   .building-subtabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .building-subtab-btn { flex: 1; height: 46px; font-size: 15px; font-weight: 700; border-radius: 8px; border: 1px solid #444; background: #2a2d35; color: #ccc; }
+  .building-subtab-btn { flex: 1; height: 60px; font-size: 14px; line-height: 1.3; font-weight: 700; border-radius: 8px; border: 1px solid #444; background: #2a2d35; color: #ccc; }
   .building-subtab-btn.active { background: #C9A84C; color: #1a1a1a; border-color: #C9A84C; }
   .emergency-call-row { display: flex; gap: 10px; margin-bottom: 16px; }
   .emergency-call-btn { flex: 1; display: block; text-decoration: none; border-radius: 10px; padding: 14px 10px; text-align: center; }
@@ -235,6 +235,9 @@
   }
   .emergency-top-btn:active { background: #a3291d; }
   #lockStatusBtn.unlocked { background: #2f6e3f !important; color: #fff !important; border-color: #2f6e3f !important; }
+  .lang-toggle { display: flex; justify-content: center; gap: 6px; margin: 0 0 10px; }
+  .lang-toggle-btn { width: 56px; height: 32px; font-size: 13px; font-weight: 700; border-radius: 6px; border: 1px solid #444; background: #2a2d35; color: #aaa; cursor: pointer; }
+  .lang-toggle-btn.active { background: #C9A84C; color: #1a1a1a; border-color: #C9A84C; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -243,89 +246,93 @@
 <div class="wrap">
   <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
   <p class="sync-status" id="syncStatus">Connecting...</p>
-  <button class="hotline-bar emergency-top-btn" id="topEmergencyBtn">EMERGENCY</button>
+  <div class="lang-toggle" id="langToggle">
+    <button class="lang-toggle-btn active" id="langEnBtn">EN</button>
+    <button class="lang-toggle-btn" id="langEsBtn">ES</button>
+  </div>
+  <button class="hotline-bar emergency-top-btn" id="topEmergencyBtn" data-en="EMERGENCY" data-es="EMERGENCIA">EMERGENCY</button>
 
   <div class="tabs">
-    <button class="tab-btn active" id="tabContacts">Contacts</button>
-    <button class="tab-btn" id="tabDSM4">DSM4 Management</button>
-    <button class="tab-btn" id="tabDSM3">DSM3 Management</button>
-    <button class="tab-btn" id="tabDocs">Permits &amp; documents</button>
+    <button class="tab-btn active" id="tabContacts" data-en="Contacts" data-es="Contactos">Contacts</button>
+    <button class="tab-btn" id="tabDSM4" data-en="DSM4 Management" data-es="Gesti&oacute;n DSM4">DSM4 Management</button>
+    <button class="tab-btn" id="tabDSM3" data-en="DSM3 Management" data-es="Gesti&oacute;n DSM3">DSM3 Management</button>
+    <button class="tab-btn" id="tabDocs" data-en="Permits &amp; documents" data-es="Permisos y documentos">Permits &amp; documents</button>
   </div>
 
   <div class="sync-row">
-    <button id="exportBtn"><i>&#11015;</i> Export all data</button>
-    <button id="importBtn"><i>&#11014;</i> Import data</button>
+    <button id="exportBtn" data-en="&#11015; Export all data" data-es="&#11015; Exportar todos los datos"><i>&#11015;</i> Export all data</button>
+    <button id="importBtn" data-en="&#11014; Import data" data-es="&#11014; Importar datos"><i>&#11014;</i> Import data</button>
     <input type="file" id="importFile" accept="application/json" style="display:none;">
   </div>
-  <p class="sync-hint">Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it.</p>
+  <p class="sync-hint" data-en="Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it." data-es="Haz los cambios aqu&iacute; en tu computadora, toca <b>Export</b>, env&iacute;a el archivo por AirDrop a cada tableta, luego toca <b>Import</b> ahí para actualizarla.">Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it.</p>
 
   <div class="sync-row">
     <button id="lockStatusBtn">&#128274; Locked &mdash; tap to unlock editing</button>
-    <button id="changePinBtn" style="display:none;">Change edit PIN</button>
+    <button id="changePinBtn" style="display:none;" data-en="Change edit PIN" data-es="Cambiar PIN de edici&oacute;n">Change edit PIN</button>
   </div>
 
   <div class="section active" id="sectionContacts">
     <div class="toolbar">
-      <input class="search-input" id="searchBox" type="text" placeholder="Search name, company, or role...">
-      <button class="primary" id="addBtn">+ Add person</button>
+      <input class="search-input" id="searchBox" type="text" placeholder="Search name, company, or role..." data-en-ph="Search name, company, or role..." data-es-ph="Buscar nombre, empresa o puesto...">
+      <button class="primary" id="addBtn" data-en="+ Add person" data-es="+ Agregar persona">+ Add person</button>
     </div>
     <div class="filters">
-      <select id="roleFilter"><option value="">All roles</option></select>
-      <select id="companyFilter"><option value="">All companies</option></select>
+      <select id="roleFilter"><option value="" data-en="All roles" data-es="Todos los puestos">All roles</option></select>
+      <select id="companyFilter"><option value="" data-en="All companies" data-es="Todas las empresas">All companies</option></select>
       <span class="count" id="countLabel"></span>
     </div>
     <div class="grid" id="grid"></div>
-    <div class="empty" id="emptyState" style="display:none;">No contacts yet. Tap "Add person" to get started.</div>
+    <div class="empty" id="emptyState" style="display:none;" data-en="No contacts yet. Tap &quot;Add person&quot; to get started." data-es="A&uacute;n no hay contactos. Toca &quot;Add person&quot; para comenzar.">No contacts yet. Tap "Add person" to get started.</div>
   </div>
 
   <div class="section" id="sectionDSM4">
-    <p class="sync-hint" style="margin-top:0;">This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa.</p>
+    <p class="sync-hint" style="margin-top:0;" data-en="This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa." data-es="Esta lista es independiente de Contactos &mdash; los cambios aqu&iacute; no afectan la pesta&ntilde;a de Contactos, y viceversa.">This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa.</p>
     <div class="toolbar">
-      <input class="search-input" id="dsm4SearchBox" type="text" placeholder="Search the DSM4 Jacobs team...">
-      <button class="primary" id="addDsm4Btn">+ Add person</button>
+      <input class="search-input" id="dsm4SearchBox" type="text" placeholder="Search the DSM4 Jacobs team..." data-en-ph="Search the DSM4 Jacobs team..." data-es-ph="Buscar en el equipo DSM4 de Jacobs...">
+      <button class="primary" id="addDsm4Btn" data-en="+ Add person" data-es="+ Agregar persona">+ Add person</button>
     </div>
     <div class="filters">
-      <select id="dsm4RoleFilter"><option value="">All roles</option></select>
+      <select id="dsm4RoleFilter"><option value="" data-en="All roles" data-es="Todos los puestos">All roles</option></select>
       <span class="count" id="dsm4CountLabel"></span>
     </div>
     <div class="grid" id="dsm4Grid"></div>
-    <div class="empty" id="dsm4EmptyState" style="display:none;">No DSM4 Jacobs personnel found.</div>
+    <div class="empty" id="dsm4EmptyState" style="display:none;" data-en="No DSM4 Jacobs personnel found." data-es="No se encontr&oacute; personal de Jacobs en DSM4.">No DSM4 Jacobs personnel found.</div>
   </div>
 
   <div class="section" id="sectionDSM3">
-    <p class="sync-hint" style="margin-top:0;">This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa.</p>
+    <p class="sync-hint" style="margin-top:0;" data-en="This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa." data-es="Esta lista es independiente de Contactos &mdash; los cambios aqu&iacute; no afectan la pesta&ntilde;a de Contactos, y viceversa.">This list is independent from Contacts &mdash; changes here do not affect the Contacts tab, and vice versa.</p>
     <div class="toolbar">
-      <input class="search-input" id="dsm3SearchBox" type="text" placeholder="Search the DSM3 Jacobs team...">
-      <button class="primary" id="addDsm3Btn">+ Add person</button>
+      <input class="search-input" id="dsm3SearchBox" type="text" placeholder="Search the DSM3 Jacobs team..." data-en-ph="Search the DSM3 Jacobs team..." data-es-ph="Buscar en el equipo DSM3 de Jacobs...">
+      <button class="primary" id="addDsm3Btn" data-en="+ Add person" data-es="+ Agregar persona">+ Add person</button>
     </div>
     <div class="filters">
-      <select id="dsm3RoleFilter"><option value="">All roles</option></select>
+      <select id="dsm3RoleFilter"><option value="" data-en="All roles" data-es="Todos los puestos">All roles</option></select>
       <span class="count" id="dsm3CountLabel"></span>
     </div>
     <div class="grid" id="dsm3Grid"></div>
-    <div class="empty" id="dsm3EmptyState" style="display:none;">No DSM3 Jacobs personnel found.</div>
+    <div class="empty" id="dsm3EmptyState" style="display:none;" data-en="No DSM3 Jacobs personnel found." data-es="No se encontr&oacute; personal de Jacobs en DSM3.">No DSM3 Jacobs personnel found.</div>
   </div>
 
   <div class="section" id="sectionEmergency">
-    <button class="building-subtab-btn" id="backFromEmergencyBtn" style="margin-bottom:10px; width:100%;">&larr; Back to Contacts</button>
+    <button class="building-subtab-btn" id="backFromEmergencyBtn" style="margin-bottom:10px; width:100%;" data-en="&larr; Back to Contacts" data-es="&larr; Volver a Contactos">&larr; Back to Contacts</button>
     <div class="building-subtabs">
-      <button class="building-subtab-btn active" id="emergSubDSM4">Emergency &ndash; DSM4</button>
-      <button class="building-subtab-btn" id="emergSubDSM3">Emergency &ndash; DSM3</button>
+      <button class="building-subtab-btn active" id="emergSubDSM4">Emergency &ndash; DSM4<br><span style="color:#9ec7ff; font-weight:600;">Emergencia &ndash; DSM4</span></button>
+      <button class="building-subtab-btn" id="emergSubDSM3">Emergency &ndash; DSM3<br><span style="color:#9ec7ff; font-weight:600;">Emergencia &ndash; DSM3</span></button>
     </div>
     <div id="emergencyContent"></div>
   </div>
 
   <div class="section" id="sectionDocs">
     <div class="toolbar">
-      <input class="search-input" id="docSearchBox" type="text" placeholder="Search permits, forms, documents...">
-      <button class="primary" id="addDocBtn">+ Add document</button>
+      <input class="search-input" id="docSearchBox" type="text" placeholder="Search permits, forms, documents..." data-en-ph="Search permits, forms, documents..." data-es-ph="Buscar permisos, formularios, documentos...">
+      <button class="primary" id="addDocBtn" data-en="+ Add document" data-es="+ Agregar documento">+ Add document</button>
     </div>
     <div class="filters">
-      <select id="docCategoryFilter"><option value="">All categories</option></select>
+      <select id="docCategoryFilter"><option value="" data-en="All categories" data-es="Todas las categor&iacute;as">All categories</option></select>
       <span class="count" id="docCountLabel"></span>
     </div>
     <div class="grid" id="docGrid"></div>
-    <div class="empty" id="docEmptyState" style="display:none;">No documents yet. Tap "Add document" to get started.</div>
+    <div class="empty" id="docEmptyState" style="display:none;" data-en="No documents yet. Tap &quot;Add document&quot; to get started." data-es="A&uacute;n no hay documentos. Toca &quot;Add document&quot; para comenzar.">No documents yet. Tap "Add document" to get started.</div>
   </div>
 
   <footer>Tap any card for full details &middot; Works fully offline</footer>
@@ -351,6 +358,35 @@
   var contacts = [];
   var editPin = '1234';
   var EDIT_UNLOCK_KEY = 'hseEditUnlocked';
+  var uiLang = localStorage.getItem('hseUiLang') || 'en';
+  var FILTER_WORDS = {
+    allRoles: {en: 'All roles', es: 'Todos los puestos'},
+    allCompanies: {en: 'All companies', es: 'Todas las empresas'},
+    allCategories: {en: 'All categories', es: 'Todas las categor\u00edas'}
+  };
+  function t(key){ return FILTER_WORDS[key][uiLang]; }
+  function applyLang(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function(el){
+      var val = uiLang === 'es' ? el.getAttribute('data-es') : el.getAttribute('data-en');
+      if(val !== null) el.innerHTML = val;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en-ph]'), function(el){
+      var val = uiLang === 'es' ? el.getAttribute('data-es-ph') : el.getAttribute('data-en-ph');
+      if(val !== null) el.setAttribute('placeholder', val);
+    });
+    document.getElementById('langEnBtn').classList.toggle('active', uiLang === 'en');
+    document.getElementById('langEsBtn').classList.toggle('active', uiLang === 'es');
+    updateLockUI();
+    if(document.getElementById('sectionContacts').classList.contains('active')) renderContacts();
+    if(document.getElementById('sectionDSM4').classList.contains('active')) renderDSM4();
+    if(document.getElementById('sectionDSM3').classList.contains('active')) renderDSM3();
+    if(document.getElementById('sectionDocs').classList.contains('active')) renderDocs();
+  }
+  function setLang(lang){
+    uiLang = lang;
+    localStorage.setItem('hseUiLang', lang);
+    applyLang();
+  }
   var docs = [];
   var dsm4 = [];
   var dsm3 = [];
@@ -686,11 +722,11 @@
     var pinBtn = document.getElementById('changePinBtn');
     if(!btn) return;
     if(isUnlocked()){
-      btn.innerHTML = '&#128275; Editing unlocked &mdash; tap to lock';
+      btn.innerHTML = uiLang === 'es' ? '&#128275; Edici&oacute;n desbloqueada &mdash; toca para bloquear' : '&#128275; Editing unlocked &mdash; tap to lock';
       btn.classList.add('unlocked');
       pinBtn.style.display = 'inline-block';
     } else {
-      btn.innerHTML = '&#128274; Locked &mdash; tap to unlock editing';
+      btn.innerHTML = uiLang === 'es' ? '&#128274; Bloqueado &mdash; toca para desbloquear la edici&oacute;n' : '&#128274; Locked &mdash; tap to unlock editing';
       btn.classList.remove('unlocked');
       pinBtn.style.display = 'none';
     }
@@ -712,8 +748,8 @@
     var roleSel = document.getElementById('roleFilter');
     var compSel = document.getElementById('companyFilter');
     var curRole = roleSel.value, curComp = compSel.value;
-    roleSel.innerHTML = '<option value="">All roles</option>';
-    compSel.innerHTML = '<option value="">All companies</option>';
+    roleSel.innerHTML = '<option value="">'+t('allRoles')+'</option>';
+    compSel.innerHTML = '<option value="">'+t('allCompanies')+'</option>';
     uniqueSorted(contacts.map(function(d){return d.role;})).forEach(function(r){
       var o = document.createElement('option'); o.value = r; o.textContent = r;
       roleSel.appendChild(o);
@@ -776,7 +812,7 @@
   function populateDsm4Filters(){
     var roleSel = document.getElementById('dsm4RoleFilter');
     var cur = roleSel.value;
-    roleSel.innerHTML = '<option value="">All roles</option>';
+    roleSel.innerHTML = '<option value="">'+t('allRoles')+'</option>';
     uniqueSorted(dsm4.map(function(d){return d.role;})).forEach(function(r){
       var o = document.createElement('option'); o.value = r; o.textContent = r;
       roleSel.appendChild(o);
@@ -913,7 +949,7 @@
   function populateDsm3Filters(){
     var roleSel = document.getElementById('dsm3RoleFilter');
     var cur = roleSel.value;
-    roleSel.innerHTML = '<option value="">All roles</option>';
+    roleSel.innerHTML = '<option value="">'+t('allRoles')+'</option>';
     uniqueSorted(dsm3.map(function(d){return d.role;})).forEach(function(r){
       var o = document.createElement('option'); o.value = r; o.textContent = r;
       roleSel.appendChild(o);
@@ -1235,42 +1271,47 @@
     document.getElementById('emergSubDSM3').classList.toggle('active', emergencyBuilding === 'DSM3');
     var building = emergencyBuilding;
     var recipientCount = gatherNotifyContacts(building).length;
+    var ES = 'style="color:#2a5dab;"';
     var html =
       '<div class="emergency-call-row">'
       + '<a class="emergency-call-btn clinic" href="tel:'+EMERGENCY_CLINIC_NUM+'">'
-      + '<span class="emergency-call-label">CLINIC</span>'
+      + '<span class="emergency-call-label">CLINIC <span '+ES+'>/ CL&Iacute;NICA</span></span>'
       + '<span class="emergency-call-num">'+EMERGENCY_CLINIC_DISPLAY+'</span>'
-      + '<span class="emergency-call-sub">Also call the Clinic immediately &mdash; they can respond faster than EMS</span>'
+      + '<span class="emergency-call-sub">Also call the Clinic immediately &mdash; they can respond faster than EMS<br><span '+ES+'>Tambi&eacute;n llame a la Cl&iacute;nica de inmediato &mdash; pueden llegar m&aacute;s r&aacute;pido que el SME</span></span>'
       + '</a>'
       + '<a class="emergency-call-btn e911" href="tel:911">'
       + '<span class="emergency-call-label">911</span>'
       + '<span class="emergency-call-num">911</span>'
-      + '<span class="emergency-call-sub">Unconscious, severe bleeding, heart attack, stroke</span>'
+      + '<span class="emergency-call-sub">Unconscious, severe bleeding, heart attack, stroke<br><span style="color:#ffd9d4;">Inconsciente, sangrado severo, ataque card&iacute;aco, derrame</span></span>'
       + '</a>'
       + '</div>'
       + '<div class="emergency-section">'
-      + '<h3>What To Do</h3>'
-      + '<div class="emergency-step"><div class="emergency-step-num">1</div><div class="emergency-step-text"><b>Discover &amp; Call</b>First person on scene calls the Clinic immediately &mdash; give your name, building/floor, type of emergency, number injured, and any active hazards. If life-threatening, also call 911.</div></div>'
-      + '<div class="emergency-step"><div class="emergency-step-num">2</div><div class="emergency-step-text"><b>Alert Floor Lead</b>Call or physically alert your floor lead. They coordinate a floor sweep and notify the Emergency Coordinator.</div></div>'
-      + '<div class="emergency-step"><div class="emergency-step-num">3</div><div class="emergency-step-text"><b>Floor Lead Calls Up</b>Floor leads notify each other, alert nearby workers, and confirm the route to the incident is clear.</div></div>'
-      + '<div class="emergency-step"><div class="emergency-step-num">4</div><div class="emergency-step-text"><b>Guide Responders In</b>The Emergency Coordinator selects the fastest entrance. One person posts at the road (notify Security if 911 was called), one at the building entrance, and one escorts responders straight to the victim.</div></div>'
+      + '<h3>What To Do <span '+ES+'>/ Qu&eacute; Hacer</span></h3>'
+      + '<div class="emergency-step"><div class="emergency-step-num">1</div><div class="emergency-step-text"><b>Discover &amp; Call</b>First person on scene calls the Clinic immediately &mdash; give your name, building/floor, type of emergency, number injured, and any active hazards. If life-threatening, also call 911.<br><b '+ES+'>Descubrir y Llamar</b><span '+ES+'>La primera persona en la escena llama a la Cl&iacute;nica de inmediato &mdash; d&eacute; su nombre, edificio/piso, tipo de emergencia, n&uacute;mero de heridos y cualquier peligro activo. Si pone en riesgo la vida, llame tambi&eacute;n al 911.</span></div></div>'
+      + '<div class="emergency-step"><div class="emergency-step-num">2</div><div class="emergency-step-text"><b>Alert Floor Lead</b>Call or physically alert your floor lead. They coordinate a floor sweep and notify the Emergency Coordinator.<br><b '+ES+'>Alertar al L&iacute;der de Piso</b><span '+ES+'>Llame o avise en persona a su l&iacute;der de piso. Ellos coordinan un recorrido del piso y notifican al Coordinador de Emergencias.</span></div></div>'
+      + '<div class="emergency-step"><div class="emergency-step-num">3</div><div class="emergency-step-text"><b>Floor Lead Calls Up</b>Floor leads notify each other, alert nearby workers, and confirm the route to the incident is clear.<br><b '+ES+'>Los L&iacute;deres de Piso se Avisan</b><span '+ES+'>Los l&iacute;deres de piso se notifican entre s&iacute;, alertan a los trabajadores cercanos y confirman que la ruta al incidente est&eacute; libre.</span></div></div>'
+      + '<div class="emergency-step"><div class="emergency-step-num">4</div><div class="emergency-step-text"><b>Guide Responders In</b>The Emergency Coordinator selects the fastest entrance. One person posts at the road (notify Security if 911 was called), one at the building entrance, and one escorts responders straight to the victim.<br><b '+ES+'>Guiar a los Socorristas</b><span '+ES+'>El Coordinador de Emergencias elige la entrada m&aacute;s r&aacute;pida. Una persona se coloca en la calle (avise a Seguridad si se llam&oacute; al 911), otra en la entrada del edificio, y otra acompa&ntilde;a a los socorristas directamente hasta la v&iacute;ctima.</span></div></div>'
       + '</div>'
       + '<div class="emergency-section">'
-      + '<h3>For All Other Incidents</h3>'
-      + '<p style="margin:0; font-size:14px; color:#222; line-height:1.4;">Call your Building Safety Lead and Jacobs CM for that building.</p>'
+      + '<h3>For All Other Incidents <span '+ES+'>/ Para Todos los Dem&aacute;s Incidentes</span></h3>'
+      + '<p style="margin:0; font-size:14px; color:#222; line-height:1.4;">Call your Building Safety Lead and Jacobs CM for that building.<br><span '+ES+'>Llame a su L&iacute;der de Seguridad del Edificio y al CM de Jacobs de ese edificio.</span></p>'
       + '</div>'
       + '<div class="emergency-section">'
-      + '<h3>All Incidents Must Be Reported</h3>'
+      + '<h3>All Incidents Must Be Reported <span '+ES+'>/ Todos los Incidentes Deben Reportarse</span></h3>'
       + '<ul class="emergency-list">'
-      + '<li>Work injuries</li><li>First Aid cases</li><li>Near-miss incidents</li>'
-      + '<li>Vehicle incidents</li><li>Property damage</li><li>Chemical spills</li>'
+      + '<li>Work injuries <span '+ES+'>/ Lesiones laborales</span></li>'
+      + '<li>First Aid cases <span '+ES+'>/ Casos de primeros auxilios</span></li>'
+      + '<li>Near-miss incidents <span '+ES+'>/ Incidentes casi-accidentes</span></li>'
+      + '<li>Vehicle incidents <span '+ES+'>/ Incidentes de veh&iacute;culos</span></li>'
+      + '<li>Property damage <span '+ES+'>/ Da&ntilde;os a la propiedad</span></li>'
+      + '<li>Chemical spills <span '+ES+'>/ Derrames qu&iacute;micos</span></li>'
       + '</ul>'
-      + '<p style="margin:10px 0 0; font-size:13px; color:#555;">Report immediately to your direct Supervisor and Jacobs Management.</p>'
+      + '<p style="margin:10px 0 0; font-size:13px; color:#555;">Report immediately to your direct Supervisor and Jacobs Management.<br><span '+ES+'>Reporte de inmediato a su Supervisor directo y a la Gerencia de Jacobs.</span></p>'
       + '</div>'
       + '<div class="emergency-section">'
-      + '<h3>Notify Building Management &ndash; '+building+'</h3>'
-      + '<p style="margin:0 0 8px; font-size:13px; color:#555;">'+recipientCount+' contact'+(recipientCount===1?'':'s')+' currently tagged to receive this text.</p>'
-      + '<button class="notify-btn" id="notifyBtn">Notify Building Management</button>'
+      + '<h3>Notify Building Management &ndash; '+building+' <span '+ES+'>/ Notificar a la Gerencia del Edificio</span></h3>'
+      + '<p style="margin:0 0 8px; font-size:13px; color:#555;">'+recipientCount+' contact'+(recipientCount===1?'':'s')+' currently tagged to receive this text.<br><span '+ES+'>'+recipientCount+' contacto'+(recipientCount===1?'':'s')+' marcado'+(recipientCount===1?'':'s')+' actualmente para recibir este mensaje.</span></p>'
+      + '<button class="notify-btn" id="notifyBtn">Notify Building Management <span style="color:#9ec7ff;">/ Notificar a la Gerencia</span></button>'
       + '</div>';
     document.getElementById('emergencyContent').innerHTML = html;
     document.getElementById('notifyBtn').addEventListener('click', function(){ openNotifyConfirm(building); });
@@ -1284,14 +1325,14 @@
     var recipientCount = gatherNotifyNumbers(building).length;
     var contactList = gatherNotifyContacts(building);
     body.innerHTML =
-      '<p class="topname">Notify Building Management</p>'
-      + (contactList.length === 0 ? '<p class="notify-warn">No contacts are currently tagged to receive this text for '+building+'. Tag people in Contacts &rarr; Edit &rarr; Emergency notify lists.</p>' : '')
-      + '<p style="font-size:14px; color:#555; margin:0 0 4px;">This message will be sent to '+contactList.length+' tagged contact'+(contactList.length===1?'':'s')+' for '+building+':</p>'
+      '<p class="topname">Notify Building Management <span style="color:#2a5dab; font-size:14px;">/ Notificar a la Gerencia</span></p>'
+      + (contactList.length === 0 ? '<p class="notify-warn">No contacts are currently tagged to receive this text for '+building+'. Tag people in Contacts &rarr; Edit &rarr; Emergency notify lists.<br><span style="color:#a01818;">Ning&uacute;n contacto est&aacute; marcado actualmente para recibir este mensaje en '+building+'.</span></p>' : '')
+      + '<p style="font-size:14px; color:#555; margin:0 0 4px;">This message will be sent to '+contactList.length+' tagged contact'+(contactList.length===1?'':'s')+' for '+building+':<br><span style="color:#2a5dab;">Este mensaje se enviar&aacute; a '+contactList.length+' contacto'+(contactList.length===1?'':'s')+' marcado'+(contactList.length===1?'':'s')+' para '+building+':</span></p>'
       + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
       + '<div class="modal-btns">'
-      + '<button class="danger" id="notifySendBtn">Send</button>'
-      + '<button id="notifyCancelBtn">Cancel</button>'
+      + '<button class="danger" id="notifySendBtn">Send <span style="opacity:.8;">/ Enviar</span></button>'
+      + '<button id="notifyCancelBtn">Cancel <span style="opacity:.6;">/ Cancelar</span></button>'
       + '</div>';
     document.getElementById('overlay').style.display = 'flex';
     document.getElementById('notifyCancelBtn').addEventListener('click', closeModal);
@@ -1302,13 +1343,13 @@
     var body = document.getElementById('modalBody');
     var msg = emergencyMessageText(building);
     body.innerHTML =
-      '<p class="topname">Are you sure?</p>'
-      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">This will open your Messages app addressed to everyone tagged for <b>'+building+'</b> emergency notify, with this text:</p>'
+      '<p class="topname">Are you sure? <span style="color:#2a5dab; font-size:14px;">/ &iquest;Est&aacute; seguro?</span></p>'
+      + '<p style="font-size:14px; color:#222; margin:0 0 8px;">This will open your Messages app addressed to everyone tagged for <b>'+building+'</b> emergency notify, with this text:<br><span style="color:#2a5dab;">Esto abrir&aacute; su aplicaci&oacute;n de Mensajes dirigida a todos los marcados para la notificaci&oacute;n de emergencia de <b>'+building+'</b>, con este texto:</span></p>'
       + recipientListHtml(building)
       + '<div class="notify-msg-box">'+escapeHtml(msg)+'</div>'
       + '<div class="modal-btns">'
-      + '<button class="danger" id="notifyConfirmBtn">Confirm &amp; Open Messages</button>'
-      + '<button id="notifyFinalCancelBtn">Cancel</button>'
+      + '<button class="danger" id="notifyConfirmBtn">Confirm &amp; Open Messages <span style="opacity:.8;">/ Confirmar y Abrir Mensajes</span></button>'
+      + '<button id="notifyFinalCancelBtn">Cancel <span style="opacity:.6;">/ Cancelar</span></button>'
       + '</div>';
     document.getElementById('notifyFinalCancelBtn').addEventListener('click', closeModal);
     document.getElementById('notifyConfirmBtn').addEventListener('click', function(){
@@ -1348,7 +1389,7 @@
   function populateDocFilters(){
     var catSel = document.getElementById('docCategoryFilter');
     var cur = catSel.value;
-    catSel.innerHTML = '<option value="">All categories</option>';
+    catSel.innerHTML = '<option value="">'+t('allCategories')+'</option>';
     uniqueSorted(docs.map(function(d){return d.category;})).forEach(function(c){
       var o = document.createElement('option'); o.value = c; o.textContent = c;
       catSel.appendChild(o);
@@ -1639,6 +1680,9 @@
     }, function(err){ console.error('Config sync error:', err); });
   });
   updateLockUI();
+  applyLang();
+  document.getElementById('langEnBtn').addEventListener('click', function(){ setLang('en'); });
+  document.getElementById('langEsBtn').addEventListener('click', function(){ setLang('es'); });
   document.getElementById('lockStatusBtn').addEventListener('click', function(){
     if(isUnlocked()) setUnlocked(false);
     else requireUnlock(function(){});
