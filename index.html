@@ -53,7 +53,7 @@
     color: #ccc;
     cursor: pointer;
   }
-  .tab-btn.active { background: #C0392B; color: #fff; border-color: #C0392B; }
+  .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
   .toolbar {
     display: flex;
     gap: 10px;
@@ -154,7 +154,7 @@
     max-height: 88vh;
     overflow-y: auto;
   }
-  #overlay.doc-viewer-open { padding: 0; }
+  #overlay.doc-viewer-open { padding: 0; align-items: stretch; justify-content: stretch; }
   #modalBody.doc-viewer-body {
     max-width: 100%;
     width: 100%;
@@ -165,6 +165,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    min-height: 0;
   }
   .doc-viewer-header {
     display: flex;
@@ -177,7 +178,7 @@
   }
   .doc-viewer-actions { display: flex; gap: 6px; flex: 0 0 auto; }
   .doc-viewer-actions button { height: 40px; padding: 0 12px; font-size: 14px; }
-  .doc-viewer-frame { flex: 1 1 auto; width: 100%; height: 100%; border: none; }
+  .doc-viewer-frame { flex: 1 1 auto; width: 100%; height: 100%; border: none; min-height: 0; }
   table { width: 100%; font-size: 16px; border-top: 1px solid #eee; padding-top: 10px; }
   td { padding: 8px 0; }
   .lbl { color: #555; white-space: nowrap; }
@@ -252,12 +253,12 @@
     <button class="tab-btn" id="tabDocs" data-en="Permits &amp; documents" data-es="Permisos y documentos">Permits &amp; documents</button>
   </div>
 
-  <div class="sync-row">
+  <div class="sync-row" style="display:none;">
     <button id="exportBtn" data-en="&#11015; Export all data" data-es="&#11015; Exportar todos los datos"><i>&#11015;</i> Export all data</button>
     <button id="importBtn" data-en="&#11014; Import data" data-es="&#11014; Importar datos"><i>&#11014;</i> Import data</button>
     <input type="file" id="importFile" accept="application/json" style="display:none;">
   </div>
-  <p class="sync-hint" data-en="Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it." data-es="Haz los cambios aqu&iacute; en tu computadora, toca <b>Export</b>, env&iacute;a el archivo por AirDrop a cada tableta, luego toca <b>Import</b> ahí para actualizarla.">Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it.</p>
+  <p class="sync-hint" style="display:none;" data-en="Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it." data-es="Haz los cambios aqu&iacute; en tu computadora, toca <b>Export</b>, env&iacute;a el archivo por AirDrop a cada tableta, luego toca <b>Import</b> ahí para actualizarla.">Make changes here on your computer, tap <b>Export</b>, AirDrop the file to each tablet, then tap <b>Import</b> there to update it.</p>
 
   <div class="sync-row">
     <button id="lockStatusBtn">&#128274; Locked &mdash; tap to unlock editing</button>
