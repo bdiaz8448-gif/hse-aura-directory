@@ -1170,8 +1170,66 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style id="auraGateStyle">
+  /* ═══ MEMBERS-ONLY SIGN-IN (v44) ═══ */
+  body.aura-gated { overflow: hidden; }
+  #auraGate {
+    display: none; position: fixed; inset: 0; z-index: 900;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(ellipse at top, rgba(0,212,255,0.07), transparent 55%), var(--bg, #07090d);
+    padding: 16px;
+  }
+  body.aura-gated #auraGate { display: block; }
+  #auraGate .ag-wrap { max-width: 440px; margin: 0 auto; padding-bottom: 40px; }
+  #auraGate h1 { margin: 18px 0 6px; }
+  #auraGate .ag-sub { text-align: center; color: #c9c9c9; font-size: 14px; margin: 0 0 16px; }
+  #auraGate .ag-emerg { position: static; width: 100%; margin: 0 0 18px; font-size: 22px; padding: 18px; }
+  #auraGate .ag-card {
+    background: linear-gradient(145deg, rgba(18,22,32,0.96), rgba(8,10,18,0.98));
+    border: 1.5px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  }
+  #auraGate h2 { color: #fff; font-size: 20px; margin: 0 0 6px; }
+  #auraGate p { color: #d6d6d6; font-size: 14.5px; line-height: 1.5; margin: 0 0 14px; }
+  #auraGate label { display: block; color: #fff; font-size: 13px; font-weight: 700; margin: 12px 0 5px; }
+  #auraGate input {
+    width: 100%; box-sizing: border-box; padding: 13px 14px; font-size: 16px;
+    color: #fff; background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.22); border-radius: 10px; outline: none;
+  }
+  #auraGate input:focus { border-color: var(--cyan, #00d4ff); box-shadow: 0 0 0 3px rgba(0,212,255,0.18); }
+  #auraGate .ag-btn {
+    display: block; width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; font-weight: 800;
+    border-radius: 11px; cursor: pointer; border: 1px solid rgba(201,168,76,0.6);
+    color: #1a1408; background: linear-gradient(135deg, #e2c36a, #b8933a);
+  }
+  #auraGate .ag-btn.ag-ghost { color: #fff; background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.22); font-weight: 700; }
+  #auraGate .ag-btn:disabled { opacity: 0.6; cursor: wait; }
+  #auraGate .ag-links { margin-top: 16px; text-align: center; font-size: 14px; line-height: 2; }
+  #auraGate .ag-links a, #auraGate a.ag-link { color: var(--cyan, #00d4ff); text-decoration: underline; cursor: pointer; }
+  #auraGate .ag-msg { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 14px; line-height: 1.45; }
+  #auraGate .ag-msg.err { display: block; color: #ffd9d4; background: rgba(192,57,43,0.22); border: 1px solid rgba(192,57,43,0.55); }
+  #auraGate .ag-msg.ok { display: block; color: #d6ffd9; background: rgba(46,160,67,0.18); border: 1px solid rgba(46,160,67,0.5); }
+  #auraGate .ag-foot { text-align: center; margin-top: 18px; font-size: 11px; color: #9a9a9a; }
+  #auraGate .ag-foot a { color: #bbb; margin: 0 6px; }
+  /* Emergency page opened from the sign-in screen: show only the emergency page */
+  body.gate-emergency .wrap > *:not(h1):not(#sectionEmergency):not(#topEmergencyBtn) { display: none !important; }
+  body.gate-emergency #topEmergencyBtn { display: none !important; }
+  #auraAcct a { color: #bbb; text-decoration: underline; cursor: pointer; }
+</style>
 </head>
 <body>
+<div id="auraGate" role="dialog" aria-label="Sign in">
+  <div class="ag-wrap">
+    <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
+    <p class="ag-sub">Project members only</p>
+    <button type="button" class="hotline-bar emergency-top-btn ag-emerg" onclick="auraGateEmergency()">EMERGENCY</button>
+    <div class="ag-card" id="agCard"><p>Checking your sign-in&hellip;</p></div>
+    <div class="ag-foot">
+      <a href="privacy.html" target="_blank">Privacy Policy</a><a href="terms.html" target="_blank">SMS Terms</a><a class="ag-link" onclick="auraAdminPin()">Admin PIN</a>
+    </div>
+  </div>
+</div>
 <div class="wrap">
   <h1>Fujifilm Aura Project &mdash; HSE Directory</h1>
   <p class="sync-status" id="syncStatus">Connecting...</p>
@@ -1220,7 +1278,7 @@
     <div id="contactsFinePrint" style="margin:18px 4px 4px;padding:10px 14px 8px;font-size:11px;color:#999;border-top:1px solid rgba(255,255,255,0.09);line-height:1.6;">
       <p style="margin:0 0 7px;">&#128274; <em>Contact information in this directory (phone numbers, email addresses) may be viewed, saved, or used by other members of this safety network. By appearing here you acknowledge this.</em></p>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <span id="buildStamp" style="font-size:10px;color:#666;margin-right:10px;"></span><a href="privacy.html" target="_blank" style="font-size:11px;color:#bbb;text-decoration:underline;margin-right:10px;">Privacy Policy</a><a href="terms.html" target="_blank" style="font-size:11px;color:#bbb;text-decoration:underline;margin-right:10px;">SMS Terms</a><a href="#" onclick="openRemovalRequestForm();return false;" style="font-size:11px;color:#bbb;text-decoration:underline;">Request to be removed</a>
+        <span id="auraAcct" style="font-size:11px;color:#bbb;margin-right:6px;"></span><span id="buildStamp" style="font-size:10px;color:#666;margin-right:10px;"></span><a href="privacy.html" target="_blank" style="font-size:11px;color:#bbb;text-decoration:underline;margin-right:10px;">Privacy Policy</a><a href="terms.html" target="_blank" style="font-size:11px;color:#bbb;text-decoration:underline;margin-right:10px;">SMS Terms</a><a href="#" onclick="openRemovalRequestForm();return false;" style="font-size:11px;color:#bbb;text-decoration:underline;">Request to be removed</a>
       </div>
     </div>
   </div>
@@ -1448,7 +1506,8 @@
   var authAdminList = [];
   db.collection('authAdmins').onSnapshot(function(s){
     authAdminList = s.docs.map(function(d){ var o = d.data() || {}; o.uid = d.id; return o; });
-  }, function(e){ console.warn('authAdmins read:', e.message); });
+    auraAdminsReady();
+  }, function(e){ console.warn('authAdmins read:', e.message); auraAdminsReady(); });
 
   function emailForAuthAdmin(a){
     if(a.email) return a.email;
@@ -1484,13 +1543,8 @@
     return null;
   }
   try{ db.enablePersistence({synchronizeTabs:true}).catch(function(e){ console.warn('Offline persistence unavailable:', e.message); }); }catch(e){}
-  // One lightweight visit record per browser session (admin Activity panel)
-  try{
-    if(!sessionStorage.getItem('aura_visit_logged')){
-      sessionStorage.setItem('aura_visit_logged','1');
-      setTimeout(function(){ auditEvent('visit','page opened'); }, 2500);
-    }
-  }catch(e){}
+  // One lightweight visit record per session: now written by auraStartApp()
+  // once the person is signed in (the audit log is members-only).
   /* Service worker REMOVED. It repeatedly served stale copies of this page,
      which meant fixes appeared not to work when they had simply never been
      delivered to the device. Any previously installed worker is torn down
@@ -1513,6 +1567,7 @@
   }
   (function seedEquipmentFromCache(){
     try{
+      if(!localStorage.getItem('aura_member_ok')){ localStorage.removeItem(AURA_EQUIP_KEY); return; }
       var raw = localStorage.getItem(AURA_EQUIP_KEY);
       if(!raw) return;
       var o = JSON.parse(raw);
@@ -1546,6 +1601,9 @@
     }catch(e){ return null; }
   }
   (function seedRosterFromLocalCache(){
+    /* Members only: a phone that no confirmed member has signed in on keeps no
+       copy of the directory (older public-era copies are cleared here). */
+    try{ if(!localStorage.getItem('aura_member_ok')){ localStorage.removeItem(AURA_ROSTER_KEY); return; } }catch(e){ return; }
     var c = loadCachedRoster();
     if(c){ contacts = c.contacts; rosterFromLocalCache = true;
            console.log('Roster seeded from local cache:', c.contacts.length, 'contacts, saved', new Date(c.savedAt).toISOString()); }
@@ -2326,7 +2384,10 @@
   document.getElementById('tabDocs').addEventListener('click', function(){ setTab('docs'); });
   document.getElementById('tabIncidents').addEventListener('click', function(){ setTab('incidents'); });
   document.getElementById('topEmergencyBtn').addEventListener('click', function(){ setTab('emergency'); });
-  document.getElementById('backFromEmergencyBtn').addEventListener('click', function(){ setTab('contacts'); });
+  document.getElementById('backFromEmergencyBtn').addEventListener('click', function(){
+    if(!auraAccess){ auraShowGate(auth.currentUser ? (auraScreen || 'signin') : 'signin'); return; }
+    setTab('contacts');
+  });
 
   /* ============ CUSTOM BUILDINGS / ROSTERS (owner-added tabs) ============
      Owner adds any number of buildings, areas, or shifts in the 🏷 Buildings
@@ -2724,6 +2785,16 @@
         pinBtn.parentNode.insertBefore(mad, pinBtn.nextSibling);
       }
       mad.style.display = 'inline-block';   /* admins manage admins; the owner block inside is owner-only */
+      var acc = document.getElementById('manageAccessBtn');
+      if(!acc){
+        acc = document.createElement('button');
+        acc.id = 'manageAccessBtn'; acc.className = pinBtn.className;
+        acc.textContent = '🔑 Access';
+        acc.style.cssText = pinBtn.style.cssText;
+        acc.onclick = manageAccess;
+        pinBtn.parentNode.insertBefore(acc, pinBtn.nextSibling);
+      }
+      acc.style.display = 'inline-block';
       var bld = document.getElementById('manageBuildingsBtn');
       if(!bld){
         var pb2 = document.getElementById('changePinBtn');
@@ -2738,6 +2809,7 @@
     } else {
       if(act) act.style.display='none';
       if(mad) mad.style.display='none';
+      var acc2 = document.getElementById('manageAccessBtn'); if(acc2) acc2.style.display='none';
       var bld2 = document.getElementById('manageBuildingsBtn');
       if(bld2) bld2.style.display='none';
     }
@@ -5157,12 +5229,14 @@
        download attr  - blocked inside in-app browsers (Gmail, Messages)
 
      A real .vcf file at a real https address is the one thing every
-     platform handles natively. GitHub Pages serves these as
-     text/x-vcard, so iOS shows the contact card with Add to Contacts,
-     Android hands it to Contacts, and desktop downloads it.
-     Cards live in /c/<id>.vcf and are regenerated from Firestore.
+     platform handles natively. Served as text/x-vcard, iOS shows the
+     contact card with Add to Contacts, Android hands it to Contacts, and
+     desktop downloads it.
+     Since v44 (members only) the card is built on request by the
+     aura-cards worker, and only for a signed-in member: the link carries
+     the member's short-lived sign-in token and Firestore's rules decide.
      --------------------------------------------------------------- */
-  var AURA_BUILD = 'v43-responsive';
+  var AURA_BUILD = 'v44-members';
 
   /* ═══ SELF-SERVICE: "this is my record and it is wrong" ═══════════════════
      Anyone looking at a card can ask for it to be corrected or ask to be taken
@@ -5422,8 +5496,8 @@
   window.openSelfRemovalForm = openSelfRemovalForm;
 
   function saveToContactsBtnHtml(p){
-    var href = 'c/' + encodeURIComponent(p.id) + '.vcf';
-    return '<a class="primary doc-link-btn" href="'+href+'" '
+    var href = auraCardUrl(p.id);
+    return '<a class="primary doc-link-btn" href="'+href+'" data-cid="'+escapeHtml(p.id)+'" '
          + 'onclick="return auraSaveContact(this,event)" '
          + 'style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">'
          + 'Save to Contacts</a>';
@@ -5462,6 +5536,9 @@
   }
 
   function auraSaveContact(a, ev){
+    /* Refresh the sign-in token on the link at the moment of the tap. The
+       link is still followed normally - nothing is clicked by script. */
+    try{ var cid = a.getAttribute('data-cid'); if(cid) a.href = auraCardUrl(cid); }catch(e){}
     try{
       if(!auraIsEmbeddedBrowser()) return true;                   // normal browsers: just follow the link
       var abs = a.href;                                           // already absolute
@@ -5680,10 +5757,19 @@
     return msg;
   }
 
+  /* Signed-in readers use the live roster. Anyone else (emergency page with
+     no sign-in) uses the public alert list config/emergencyNotify. */
+  function auraNotifyPublicList(buildingKey){
+    if(auraAccess && contacts.length) return null;
+    var key = buildingKey === 'DSM4' ? 'DSM4' : 'DSM3';
+    return (auraNotifyPublic && Array.isArray(auraNotifyPublic[key])) ? auraNotifyPublic[key] : [];
+  }
   function gatherNotifyNumbers(buildingKey){
     var field = buildingKey === 'DSM4' ? 'notifyDSM4' : 'notifyDSM3';
     var nums = [];
-    contacts.filter(function(c){ return c[field]; }).forEach(function(c){
+    var pub = auraNotifyPublicList(buildingKey);
+    var pool = pub ? pub.map(function(p){ var o = {cellPhone: p.cellPhone || '', name: p.name || ''}; o[field] = true; return o; }) : contacts;
+    pool.filter(function(c){ return c[field]; }).forEach(function(c){
       if(!c.cellPhone) return;
       c.cellPhone.split('/').forEach(function(n){
         var digits = n.replace(/[^\d]/g,'');
@@ -5696,6 +5782,8 @@
 
   function gatherNotifyContacts(buildingKey){
     var field = buildingKey === 'DSM4' ? 'notifyDSM4' : 'notifyDSM3';
+    var pub = auraNotifyPublicList(buildingKey);
+    if(pub) return pub.map(function(c){ return {name: c.name || '', role: c.role || '', cellPhone: c.cellPhone || '', hasPhone: !!c.cellPhone}; });
     return contacts.filter(function(c){ return c[field]; })
       .sort(function(a,b){ return compareKeys(contactSortKey(a), contactSortKey(b)); })
       .map(function(c){ return {name: c.name, role: c.role||'', cellPhone: c.cellPhone||'', hasPhone: !!c.cellPhone}; });
@@ -5989,10 +6077,10 @@
   }
   function loadDocs(){
     seedDocsIfEmpty().then(function(){
-      db.collection('permitDocs').onSnapshot(function(snapshot){
+      auraLiveUnsubs.push(db.collection('permitDocs').onSnapshot(function(snapshot){
         docs = snapshot.docs.map(function(doc){ var d = doc.data(); d.id = doc.id; return d; });
         renderDocs();
-      }, function(err){ console.error('Documents sync error:', err); });
+      }, function(err){ console.error('Documents sync error:', err); }));
     });
   }
   function populateDocFilters(){
@@ -6344,6 +6432,7 @@
       renderContacts(); renderWeekend(); renderCQV(); renderNightShift(); renderCustomTabs(); if(currentCustomTab) renderCustomRoster();
       updateSyncStatus(snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
       if(document.getElementById('sectionEmergency').classList.contains('active')) renderEmergencyContent();
+      auraSyncEmergencyNotify();
     }, function(err){ console.error('Contacts sync error:', err); updateSyncStatus(true); });
     db.collection('equipment').onSnapshot({includeMetadataChanges:true}, function(snapshot){
       var incoming = snapshot.docs.map(function(doc){ var d = doc.data(); d.id = doc.id; return d; });
@@ -6407,21 +6496,8 @@
       if(document.getElementById('sectionIncidents').classList.contains('active')) renderIncidentLog();
     }, function(err){ console.error('incidents sync error:', err); });
   }
-  attachLiveListeners();
-
-  /* If we booted from the local roster cache and Firestore has not answered
-     within a few seconds, say so plainly instead of showing "Connecting..."
-     forever. The emergency roster is already usable at this point. */
-  setTimeout(function(){
-    if(rosterFromLocalCache && contacts.length){ updateSyncStatus(true); }
-  }, 4000);
-
-  /* Seeding/linking run detached. If they stall offline, nothing else cares. */
-  Promise.all([seedContactsIfEmpty(), seedDsm4IfEmpty(), seedDsm3IfEmpty(), seedConfigIfEmpty(), seedWeekendIfEmpty(), seedCQVIfEmpty(), seedNightShiftIfEmpty()]).then(function(){
-    return linkDatasetsOnce();
-  }).catch(function(e){
-    console.warn('Seed/link deferred (offline or blocked):', e && e.message);
-  });
+  /* attachLiveListeners(), the seeders and loadDocs() now start in
+     auraStartApp() once the person is signed in (members-only, v44). */
   updateLockUI();
   applyLang();
   document.getElementById('lockStatusBtn').addEventListener('click', function(){
@@ -6457,7 +6533,509 @@
   var _aeb = document.getElementById('addEquipmentBtn');
   if(_aeb) _aeb.addEventListener('click', function(){ requireUnlock(function(){ equipmentForm(null); }); });
 
-  loadDocs();
+
+  /* ═══ MEMBERS-ONLY ACCESS (v44, 3 Dec 2026) ══════════════════════════════
+     The directory is no longer public. To open it a person must be:
+       1. added by email (owner or admin, "Access" button), then
+       2. create a password with that email, then
+       3. confirm the email address from the link we send.
+     Firestore rules enforce this on the server (isMember / isReader), so the
+     screen below is not the security - it is only the way in.
+
+     The EMERGENCY page stays open with no sign-in: 911, the clinic, and the
+     building-management alert. For people who are not signed in, the alert
+     list comes from config/emergencyNotify (names and cells of tagged people
+     only), which an admin's session keeps in step with the contacts.
+
+     PIN accounts (owner, admins, companies) still work and count as signed in.
+     Locking editing signs the PIN account out, which brings back this screen. */
+  var auraAccess = false;
+  var auraStarted = false;
+  var auraLiveUnsubs = [];
+  var auraIdToken = '';
+  var auraScreen = '';
+  var auraAdminsLoaded = false;
+  var auraNotifyPublic = null;
+  var auraLastMirror = '';
+  var auraHold = false;      // true while a sign-in / create step is in progress
+
+  function auraEsc(s){ return escapeHtml(s == null ? '' : String(s)); }
+  function auraLastEmail(){ try{ return localStorage.getItem('aura_last_email') || ''; }catch(e){ return ''; } }
+
+  /* Record every listener attached while fn runs, so access can be withdrawn
+     cleanly. Works for collection, query and document listeners alike. */
+  function auraCollect(fn){
+    var list = [];
+    var Q = firebase.firestore.Query.prototype, D = firebase.firestore.DocumentReference.prototype;
+    var oq = Q.onSnapshot, od = D.onSnapshot;
+    Q.onSnapshot = function(){ var u = oq.apply(this, arguments); list.push(u); return u; };
+    D.onSnapshot = function(){ var u = od.apply(this, arguments); list.push(u); return u; };
+    try{ fn(); } finally { Q.onSnapshot = oq; D.onSnapshot = od; }
+    return list;
+  }
+
+  function auraStartApp(){
+    if(auraStarted) return;
+    auraStarted = true;
+    auraLiveUnsubs = auraCollect(function(){ attachLiveListeners(); });
+    /* If we booted from the local roster cache and Firestore has not answered
+       within a few seconds, say so plainly instead of showing "Connecting..." */
+    setTimeout(function(){ if(rosterFromLocalCache && contacts.length){ updateSyncStatus(true); } }, 4000);
+    /* Seeding/linking run detached. If they stall offline, nothing else cares. */
+    Promise.all([seedContactsIfEmpty(), seedDsm4IfEmpty(), seedDsm3IfEmpty(), seedConfigIfEmpty(), seedWeekendIfEmpty(), seedCQVIfEmpty(), seedNightShiftIfEmpty()]).then(function(){
+      return linkDatasetsOnce();
+    }).catch(function(e){ console.warn('Seed/link deferred (offline or blocked):', e && e.message); });
+    loadDocs();
+    try{
+      if(!sessionStorage.getItem('aura_visit_logged')){
+        sessionStorage.setItem('aura_visit_logged','1');
+        var em = (auth.currentUser && auth.currentUser.email) || '';
+        setTimeout(function(){ auditEvent('visit', 'page opened' + (em && !/@aura-hse\.local$/i.test(em) ? ' (' + em + ')' : '')); }, 2500);
+      }
+    }catch(e){}
+  }
+
+  function auraWipeLocal(){
+    try{
+      localStorage.removeItem('aura_roster_cache_v1');
+      localStorage.removeItem('aura_equipment_cache_v1');
+      localStorage.removeItem('aura_member_ok');
+    }catch(e){}
+  }
+
+  function auraIsPinAccount(u){
+    if(!u) return false;
+    if(/@aura-hse\.local$/i.test(u.email || '')) return true;
+    for(var i = 0; i < authAdminList.length; i++){ if(authAdminList[i].uid === u.uid) return true; }
+    return false;
+  }
+
+  function auraGrant(u){
+    auraAccess = true;
+    try{
+      localStorage.setItem('aura_member_ok', u.uid);
+      if(u.email && !/@aura-hse\.local$/i.test(u.email)) localStorage.setItem('aura_last_email', u.email.toLowerCase());
+    }catch(e){}
+    document.body.classList.remove('aura-gated');
+    document.body.classList.remove('gate-emergency');
+    var bk = document.getElementById('backFromEmergencyBtn'); if(bk) bk.innerHTML = '&larr; Back to Contacts';
+    auraScreen = '';
+    auraAccountLine();
+    auraStartApp();
+    auraSyncEmergencyNotify();
+  }
+
+  /* Access withdrawn (signed out, removed, or locked). Clear what this phone
+     holds and start clean, so nothing from the directory stays on screen. */
+  function auraDeny(screen, info){
+    if(auraStarted || auraAccess){
+      auraWipeLocal();
+      try{ sessionStorage.setItem('aura_gate_after_reload', screen || 'signin'); }catch(e){}
+      location.reload();
+      return;
+    }
+    auraAccess = false;
+    if(screen === 'signin') auraWipeLocal();
+    /* Do not cover the emergency page, and do not jump screens while a
+       sign-in step is still running; remember where to go instead. */
+    if(auraHold || document.body.classList.contains('gate-emergency')){ auraScreen = screen || 'signin'; return; }
+    auraShowGate(screen, info);
+  }
+
+  function auraEvaluate(){
+    var u = auth.currentUser;
+    if(!u){ auraDeny('signin'); return; }
+    if(auraIsPinAccount(u)){ auraGrant(u); return; }
+    if(!auraAdminsLoaded){ return; }            // re-run once the admin list arrives
+    if(!u.emailVerified){ auraDeny('verify'); return; }
+    var email = (u.email || '').toLowerCase();
+    db.collection('members').doc(email).get().then(function(d){
+      if(auth.currentUser !== u) return;
+      if(d.exists) auraGrant(u); else auraDeny('notadded');
+    }).catch(function(e){
+      /* No signal: trust this phone if the same person was confirmed here before. */
+      var ok = false; try{ ok = localStorage.getItem('aura_member_ok') === u.uid; }catch(_){}
+      if(ok) auraGrant(u); else auraDeny('signin', 'Could not check your access right now (' + (e && e.code || 'no connection') + '). Try again when you have signal.');
+    });
+  }
+
+  function auraAdminsReady(){
+    if(auraAdminsLoaded) return;
+    auraAdminsLoaded = true;
+    if(auth.currentUser && !auraAccess) auraEvaluate();
+  }
+
+  /* ── Sign-in screens ─────────────────────────────────────────────────── */
+  function auraMsg(text, ok){
+    var m = document.getElementById('agMsg'); if(!m) return;
+    m.className = 'ag-msg ' + (ok ? 'ok' : 'err');
+    m.innerHTML = text;
+  }
+  function auraBusy(on){
+    var b = document.getElementById('agGo'); if(b) b.disabled = !!on;
+  }
+  function auraAuthError(e){
+    var c = (e && e.code) || '';
+    if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials')
+      return 'That email or password is not right. If this is your first time, tap &ldquo;Create your password&rdquo;.';
+    if(c === 'auth/too-many-requests') return 'Too many tries. Wait a few minutes and try again.';
+    if(c === 'auth/network-request-failed') return 'No connection. Check your signal and try again.';
+    if(c === 'auth/invalid-email') return 'That email address does not look right.';
+    if(c === 'auth/email-already-in-use') return 'This email already has a password. Tap &ldquo;Sign in&rdquo;, or use &ldquo;Forgot password&rdquo;.';
+    if(c === 'auth/weak-password') return 'Choose a longer password (at least 8 characters).';
+    return 'Something went wrong (' + auraEsc(c || (e && e.message) || 'unknown') + '). Try again.';
+  }
+
+  function auraShowGate(screen, info){
+    auraScreen = screen || 'signin';
+    document.body.classList.add('aura-gated');
+    document.body.classList.remove('gate-emergency');
+    var card = document.getElementById('agCard'); if(!card) return;
+    var u = auth.currentUser;
+    var em = (u && u.email && !/@aura-hse\.local$/i.test(u.email)) ? u.email : auraLastEmail();
+    var h = '';
+    if(auraScreen === 'checking'){
+      h = '<p>Checking your sign-in&hellip;</p>';
+    } else if(auraScreen === 'signin'){
+      h = '<h2>Sign in</h2>'
+        + '<p>Use the email address you were added with.</p>'
+        + '<label for="agEmail">Email</label><input id="agEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + auraEsc(em) + '">'
+        + '<label for="agPass">Password</label><input id="agPass" type="password" autocomplete="current-password">'
+        + '<button class="ag-btn" id="agGo" onclick="auraSignIn()">Sign in</button>'
+        + '<div class="ag-msg" id="agMsg"></div>'
+        + '<div class="ag-links"><a onclick="auraShowGate(\'create\')">First time here? Create your password</a><br>'
+        + '<a onclick="auraShowGate(\'forgot\')">Forgot password?</a><br>'
+        + '<a onclick="auraShowGate(\'request\')">Not added yet? Request access</a></div>';
+    } else if(auraScreen === 'create'){
+      h = '<h2>Create your password</h2>'
+        + '<p>You can only create a password if your email has been added to the directory.</p>'
+        + '<label for="agEmail">Email you were added with</label><input id="agEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + auraEsc(em) + '">'
+        + '<label for="agPass">New password (at least 8 characters)</label><input id="agPass" type="password" autocomplete="new-password">'
+        + '<label for="agPass2">Type it again</label><input id="agPass2" type="password" autocomplete="new-password">'
+        + '<button class="ag-btn" id="agGo" onclick="auraCreate()">Create password</button>'
+        + '<div class="ag-msg" id="agMsg"></div>'
+        + '<div class="ag-links"><a onclick="auraShowGate(\'signin\')">Already have a password? Sign in</a></div>';
+    } else if(auraScreen === 'verify'){
+      h = '<h2>Confirm your email</h2>'
+        + '<p>We sent a link to <b style="color:#fff">' + auraEsc(em) + '</b>. Open that email, tap the link, then come back here and tap Continue.</p>'
+        + '<p style="font-size:13px;color:#aaa">Don&rsquo;t see it? Check your junk or spam folder.</p>'
+        + '<button class="ag-btn" id="agGo" onclick="auraVerified()">Continue</button>'
+        + '<button class="ag-btn ag-ghost" onclick="auraResend()">Send the email again</button>'
+        + '<div class="ag-msg" id="agMsg"></div>'
+        + '<div class="ag-links"><a onclick="auraSignOut()">Use a different email</a></div>';
+    } else if(auraScreen === 'notadded'){
+      h = '<h2>Not added yet</h2>'
+        + '<p><b style="color:#fff">' + auraEsc(em) + '</b> has not been added to the directory. Ask the HSE team to add this email, or send a request below.</p>'
+        + '<button class="ag-btn" onclick="auraShowGate(\'request\')">Request access</button>'
+        + '<button class="ag-btn ag-ghost" onclick="auraSignOut()">Use a different email</button>';
+    } else if(auraScreen === 'forgot'){
+      h = '<h2>Reset your password</h2>'
+        + '<p>Enter your email and we will send you a link to set a new password.</p>'
+        + '<label for="agEmail">Email</label><input id="agEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="' + auraEsc(em) + '">'
+        + '<button class="ag-btn" id="agGo" onclick="auraForgot()">Send reset link</button>'
+        + '<div class="ag-msg" id="agMsg"></div>'
+        + '<div class="ag-links"><a onclick="auraShowGate(\'signin\')">Back to sign in</a></div>';
+    } else if(auraScreen === 'request'){
+      h = '<h2>Request access</h2>'
+        + '<p>Send your details to the HSE team. You will be able to create a password once they add your email.</p>'
+        + '<label for="rqName">Full name *</label><input id="rqName" type="text" autocomplete="name">'
+        + '<label for="rqCompany">Company *</label><input id="rqCompany" type="text" autocomplete="organization">'
+        + '<label for="rqTitle">Job title *</label><input id="rqTitle" type="text" autocomplete="organization-title">'
+        + '<label for="rqEmail">Email *</label><input id="rqEmail" type="email" autocapitalize="off" spellcheck="false" value="' + auraEsc(em) + '">'
+        + '<label for="rqPhone">Cell phone</label><input id="rqPhone" type="tel" autocomplete="tel">'
+        + '<button class="ag-btn" id="agGo" onclick="auraRequest()">Send request</button>'
+        + '<div class="ag-msg" id="agMsg"></div>'
+        + '<div class="ag-links"><a onclick="auraShowGate(\'signin\')">Back to sign in</a></div>';
+    }
+    card.innerHTML = h;
+    if(info) auraMsg(info, false);
+    var first = card.querySelector('input' + (em ? '[type=password]' : ''));
+    if(first && window.innerWidth > 700) setTimeout(function(){ try{ first.focus(); }catch(e){} }, 50);
+    card.querySelectorAll('input').forEach(function(inp){
+      inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ var g = document.getElementById('agGo'); if(g && !g.disabled) g.click(); } });
+    });
+  }
+
+  function auraVal(id){ var el = document.getElementById(id); return el ? (el.value || '').trim() : ''; }
+
+  function auraSignIn(){
+    var email = auraVal('agEmail').toLowerCase(), pass = (document.getElementById('agPass') || {}).value || '';
+    if(!email || !pass){ auraMsg('Enter your email and password.'); return; }
+    auraBusy(true);
+    auraHold = true;
+    auth.signInWithEmailAndPassword(email, pass).then(function(){
+      try{ localStorage.setItem('aura_last_email', email); }catch(e){}
+      auraHold = false;
+      if(!auraAccess){ auraShowGate('checking'); auraEvaluate(); }
+    }).catch(function(e){ auraHold = false; auraBusy(false); auraMsg(auraAuthError(e)); });
+  }
+
+  function auraSendVerify(u){
+    var here = location.origin + location.pathname;
+    return u.sendEmailVerification({ url: here }).catch(function(e){
+      if(e && /continue-uri|unauthorized/i.test(e.code || '')) return u.sendEmailVerification();
+      throw e;
+    });
+  }
+
+  function auraCreate(){
+    var email = auraVal('agEmail').toLowerCase();
+    var p1 = (document.getElementById('agPass') || {}).value || '';
+    var p2 = (document.getElementById('agPass2') || {}).value || '';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ auraMsg('Enter the email address you were added with.'); return; }
+    if(p1.length < 8){ auraMsg('Choose a password with at least 8 characters.'); return; }
+    if(p1 !== p2){ auraMsg('The two passwords do not match.'); return; }
+    auraBusy(true);
+    auraHold = true;
+    auth.createUserWithEmailAndPassword(email, p1).then(function(cred){
+      var u = cred.user;
+      try{ localStorage.setItem('aura_last_email', email); }catch(e){}
+      return db.collection('members').doc(email).get().then(function(d){
+        if(!d.exists){
+          /* Not on the list: do not leave an account behind. */
+          return u.delete().catch(function(){ return auth.signOut(); }).then(function(){
+            auraHold = false;
+            auraShowGate('notadded');
+          });
+        }
+        return auraSendVerify(u).then(function(){ auraHold = false; auraShowGate('verify'); });
+      });
+    }).catch(function(e){ auraHold = false; auraBusy(false); auraMsg(auraAuthError(e)); });
+  }
+
+  function auraVerified(){
+    var u = auth.currentUser; if(!u){ auraShowGate('signin'); return; }
+    auraBusy(true);
+    u.reload().then(function(){
+      if(!auth.currentUser.emailVerified){
+        auraBusy(false);
+        auraMsg('Not confirmed yet. Open the email we sent and tap the link first.');
+        return;
+      }
+      return auth.currentUser.getIdToken(true).then(function(){ auraShowGate('checking'); auraEvaluate(); });
+    }).catch(function(e){ auraBusy(false); auraMsg(auraAuthError(e)); });
+  }
+
+  function auraResend(){
+    var u = auth.currentUser; if(!u){ auraShowGate('signin'); return; }
+    auraSendVerify(u).then(function(){ auraMsg('Sent. Check your email (and your junk folder).', true); })
+      .catch(function(e){ auraMsg(auraAuthError(e)); });
+  }
+
+  function auraForgot(){
+    var email = auraVal('agEmail').toLowerCase();
+    if(!email){ auraMsg('Enter your email.'); return; }
+    auraBusy(true);
+    auth.sendPasswordResetEmail(email, { url: location.origin + location.pathname }).catch(function(e){
+      if(e && /continue-uri|unauthorized/i.test(e.code || '')) return auth.sendPasswordResetEmail(email);
+      if(e && e.code === 'auth/user-not-found') return null;
+      throw e;
+    }).then(function(){
+      auraBusy(false);
+      auraMsg('If that email has a password here, a reset link is on its way. Check your junk folder too.', true);
+    }).catch(function(e){ auraBusy(false); auraMsg(auraAuthError(e)); });
+  }
+
+  function auraRequest(){
+    var name = auraVal('rqName'), company = auraVal('rqCompany'), title = auraVal('rqTitle');
+    var email = auraVal('rqEmail').toLowerCase(), phone = auraVal('rqPhone');
+    if(!name || !company || !title || !email){ auraMsg('Fill in your name, company, job title and email.'); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ auraMsg('That email address does not look right.'); return; }
+    auraBusy(true);
+    db.collection('joinRequests').add({
+      name: name.slice(0,120), company: company.slice(0,120), title: title.slice(0,120),
+      phone: phone.slice(0,40), email: email.slice(0,120), status: 'pending',
+      submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){
+      try{ sendRequestEmail('Access request: ' + name, name + ' (' + title + ' @ ' + company + ', ' + email + ') asked for access to the HSE directory.'); }catch(e){}
+      var card = document.getElementById('agCard');
+      if(card) card.innerHTML = '<h2>Request sent</h2><p>The HSE team will review it. Once your email is added, come back and tap &ldquo;Create your password&rdquo;.</p>'
+        + '<button class="ag-btn ag-ghost" onclick="auraShowGate(\'signin\')">Back to sign in</button>';
+    }).catch(function(e){ auraBusy(false); auraMsg('Could not send: ' + auraEsc(e.message)); });
+  }
+
+  function auraSignOut(){
+    auraWipeLocal();
+    try{
+      sessionStorage.removeItem(EDIT_UNLOCK_KEY);
+      sessionStorage.removeItem(COMPANY_ACCESS_KEY);
+      sessionStorage.removeItem('aura_who');
+      sessionStorage.removeItem('aura_is_owner');
+    }catch(e){}
+    var was = auraStarted || auraAccess;
+    auth.signOut().then(function(){ if(!was) auraShowGate('signin'); }).catch(function(){ location.reload(); });
+  }
+
+  function auraAdminPin(){
+    requireUnlock(function(){});
+  }
+
+  /* Emergency from the sign-in screen: the emergency page only, no login. */
+  function auraGateEmergency(){
+    document.body.classList.remove('aura-gated');
+    document.body.classList.add('gate-emergency');
+    var bk = document.getElementById('backFromEmergencyBtn'); if(bk) bk.innerHTML = '&larr; Back to sign in';
+    setTab('emergency');
+    try{ window.scrollTo(0, 0); }catch(e){}
+  }
+
+  function auraAccountLine(){
+    var el = document.getElementById('auraAcct'); if(!el) return;
+    var u = auth.currentUser;
+    if(!u || !auraAccess){ el.innerHTML = ''; return; }
+    var who = /@aura-hse\.local$/i.test(u.email || '') ? (sessionStorage.getItem('aura_who') || 'Admin PIN') : (u.email || '');
+    el.innerHTML = 'Signed in as ' + auraEsc(who) + ' &middot; <a onclick="auraSignOut()">Sign out</a> &middot; ';
+  }
+
+  /* ── Save to Contacts links carry a short-lived sign-in token ───────── */
+  function auraCardUrl(id){
+    return 'https://aura-cards.bdiaz8448.workers.dev/c/' + encodeURIComponent(id) + '.vcf'
+         + (auraIdToken ? '?t=' + encodeURIComponent(auraIdToken) : '');
+  }
+  function auraRefreshCardLinks(){
+    document.querySelectorAll('a[data-cid]').forEach(function(a){ a.href = auraCardUrl(a.getAttribute('data-cid')); });
+  }
+  function auraTokenTick(){
+    var u = auth.currentUser;
+    if(!u){ auraIdToken = ''; return; }
+    u.getIdToken().then(function(t){ if(t !== auraIdToken){ auraIdToken = t; auraRefreshCardLinks(); } }).catch(function(){});
+  }
+
+  /* ── Public emergency alert list ─────────────────────────────────────── */
+  (function(){
+    try{ var raw = localStorage.getItem('aura_emerg_notify_v1'); if(raw) auraNotifyPublic = JSON.parse(raw); }catch(e){}
+  })();
+  db.collection('config').doc('emergencyNotify').onSnapshot(function(d){
+    if(!d.exists) return;
+    var v = d.data() || {};
+    auraNotifyPublic = { DSM4: v.DSM4 || [], DSM3: v.DSM3 || [] };
+    try{ localStorage.setItem('aura_emerg_notify_v1', JSON.stringify(auraNotifyPublic)); }catch(e){}
+    var sec = document.getElementById('sectionEmergency');
+    if(sec && sec.classList.contains('active')) renderEmergencyContent();
+    auraSyncEmergencyNotify();
+  }, function(e){ console.warn('emergencyNotify read:', e.message); });
+
+  /* An owner/admin session keeps the public list in step with the contacts. */
+  function auraSyncEmergencyNotify(){
+    var role = currentAuthRole();
+    if(role !== 'owner' && role !== 'admin') return;
+    if(!contacts.length || rosterFromLocalCache) return;
+    function pick(field){
+      return contacts.filter(function(c){ return c[field]; })
+        .sort(function(a,b){ return compareKeys(contactSortKey(a), contactSortKey(b)); })
+        .map(function(c){ return { name: c.name || '', role: c.role || '', cellPhone: c.cellPhone || '' }; });
+    }
+    var data = { DSM4: pick('notifyDSM4'), DSM3: pick('notifyDSM3') };
+    var sig = JSON.stringify(data);
+    var cur = auraNotifyPublic ? JSON.stringify({ DSM4: auraNotifyPublic.DSM4 || [], DSM3: auraNotifyPublic.DSM3 || [] }) : '';
+    if(sig === cur || sig === auraLastMirror) return;
+    auraLastMirror = sig;
+    data.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+    db.collection('config').doc('emergencyNotify').set(data).catch(function(e){ auraLastMirror = ''; console.warn('emergencyNotify write:', e.message); });
+  }
+
+  /* ── Access manager (owner / admins) ─────────────────────────────────── */
+  function manageAccess(){
+    if(!isUnlocked()){ requireUnlock(manageAccess); return; }
+    var role = currentAuthRole();
+    if(role !== 'owner' && role !== 'admin'){ alert('Only the owner or an admin can manage access.'); return; }
+    var body = document.getElementById('modalBody');
+    document.getElementById('overlay').classList.remove('doc-viewer-open');
+    body.className = '';
+    body.innerHTML = '<p class="topname" style="margin:0 0 4px;font-size:18px;color:#fff;">&#128273; Who can open the directory</p>'
+      + '<p style="margin:0 0 12px;font-size:12.5px;color:#c9c9c9;line-height:1.5;">Add a person&rsquo;s email. They then open the directory, tap &ldquo;Create your password&rdquo;, and confirm their email. Removing someone stops their access.</p>'
+      + field('acc_email', 'Email *', '') + field('acc_name', 'Name', '')
+      + '<div class="modal-btns" style="margin-top:10px;"><button class="primary" id="accAddBtn" style="flex:2;">Add</button><button id="accCloseBtn">Close</button></div>'
+      + '<div id="accReq" style="margin-top:14px;"></div>'
+      + '<div id="accList" style="margin-top:14px;font-size:13px;color:#ddd;">Loading&hellip;</div>';
+    document.getElementById('overlay').style.display = 'flex';
+    document.getElementById('accCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('accAddBtn').addEventListener('click', function(){
+      var em = (document.getElementById('acc_email').value || '').trim().toLowerCase();
+      var nm = (document.getElementById('acc_name').value || '').trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ alert('Enter a valid email address.'); return; }
+      auraAddMember(em, nm).then(function(){ manageAccess(); });
+    });
+    db.collection('joinRequests').where('status','==','pending').get().then(function(snap){
+    var reqs = snap.docs.map(function(d){ var o = d.data() || {}; o.id = d.id; return o; }).filter(function(r){ return r.email; });
+    var box = document.getElementById('accReq'); if(!box) return;
+    if(reqs.length){
+      document.getElementById('accReq').innerHTML = '<div style="font-weight:700;color:#C9A84C;margin-bottom:6px;">Requests waiting</div>'
+        + reqs.map(function(r, i){
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.08);">'
+              + '<span style="font-size:13px;color:#eee;">' + auraEsc(r.name) + ' &middot; ' + auraEsc(r.company) + '<br><span style="color:#9ec7ff;">' + auraEsc(r.email) + '</span></span>'
+              + '<button class="primary" data-ri="' + i + '" style="white-space:nowrap;">Give access</button></div>';
+          }).join('');
+      document.querySelectorAll('#accReq button[data-ri]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var r = reqs[+b.getAttribute('data-ri')];
+          auraAddMember(String(r.email).toLowerCase(), r.name || '').then(function(){ manageAccess(); });
+        });
+      });
+    }
+    }).catch(function(e){ console.warn('join requests:', e.message); });
+    db.collection('members').get().then(function(s){
+      var rows = s.docs.map(function(d){ var o = d.data() || {}; o.id = d.id; return o; })
+        .sort(function(a,b){ return a.id < b.id ? -1 : 1; });
+      var el = document.getElementById('accList'); if(!el) return;
+      el.innerHTML = '<div style="font-weight:700;color:#fff;margin-bottom:6px;">' + rows.length + ' with access</div>'
+        + rows.map(function(r){
+            return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.08);">'
+              + '<span>' + auraEsc(r.id) + (r.name ? '<br><span style="color:#aaa;">' + auraEsc(r.name) + '</span>' : '') + '</span>'
+              + '<button data-rm="' + auraEsc(r.id) + '" style="white-space:nowrap;">Remove</button></div>';
+          }).join('');
+      el.querySelectorAll('button[data-rm]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var id = b.getAttribute('data-rm');
+          if(!confirm('Remove access for ' + id + '?')) return;
+          db.collection('members').doc(id).delete().then(function(){
+            auditEvent('access', 'removed ' + id);
+            manageAccess();
+          }).catch(function(e){ alert('Could not remove: ' + e.message); });
+        });
+      });
+    }).catch(function(e){
+      var el = document.getElementById('accList'); if(el) el.textContent = 'Could not load the list: ' + e.message;
+    });
+  }
+  function auraAddMember(email, name){
+    return db.collection('members').doc(email).set({
+      email: email, name: (name || '').slice(0,120),
+      addedBy: whoAmI() || 'Admin',
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){ auditEvent('access', 'added ' + email); })
+      .catch(function(e){ alert('Could not add: ' + e.message); throw e; });
+  }
+
+  /* inline onclick= handlers run in global scope - export them */
+  window.auraGateEmergency = auraGateEmergency;
+  window.auraShowGate = auraShowGate;
+  window.auraSignIn = auraSignIn;
+  window.auraCreate = auraCreate;
+  window.auraVerified = auraVerified;
+  window.auraResend = auraResend;
+  window.auraForgot = auraForgot;
+  window.auraRequest = auraRequest;
+  window.auraSignOut = auraSignOut;
+  window.auraAdminPin = auraAdminPin;
+  window.manageAccess = manageAccess;
+
+  /* ── Boot ────────────────────────────────────────────────────────────── */
+  (function(){
+    var after = ''; try{ after = sessionStorage.getItem('aura_gate_after_reload') || ''; sessionStorage.removeItem('aura_gate_after_reload'); }catch(e){}
+    var known = false; try{ known = !!localStorage.getItem('aura_member_ok'); }catch(e){}
+    if(qrContext && !known){
+      auraGateEmergency();                       // room QR code: straight to the emergency page
+    } else if(!known){
+      auraShowGate(after || 'checking');
+    }
+    /* A phone that was confirmed before shows its last copy at once while
+       the sign-in is checked in the background. */
+  })();
+  setTimeout(function(){ auraAdminsReady(); }, 5000);   // never wait forever on the admin list
+  auth.onAuthStateChanged(function(){ auraTokenTick(); auraEvaluate(); });
+  auth.onIdTokenChanged(function(){ auraTokenTick(); });
+  setInterval(auraTokenTick, 4 * 60 * 1000);
 })();
 </script>
 <script>

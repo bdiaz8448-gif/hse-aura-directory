@@ -3,9 +3,14 @@ rules_version = '2';
 /* ═══════════════════════════════════════════════════════════════════════════
    Fujifilm Aura HSE Directory — Firestore security rules
 
-   MODEL (chosen deliberately; this is a life-safety tool):
-     • Emergency-critical data stays PUBLICLY READABLE so that a worker in an
-       incident never meets a login screen before reaching emergency contacts.
+   MODEL (members-only since 3 Dec 2026; this is still a life-safety tool):
+     • The directory is MEMBERS ONLY. To read it, a person must be added by
+       email to /members (by the owner or an admin), create a password, and
+       confirm their email address. Admin and company PIN accounts can read too.
+     • The EMERGENCY page stays open with no login: 911, the clinic, the
+       emergency state flag and the building-management alert list
+       (config/emergencyNotify, names and cells of tagged people only) are
+       public, so a worker in an incident never meets a login screen.
      • EVERY write is server-enforced against Firebase Auth. The in-app PIN is
        now a convenience skin over a real credential; it is no longer the thing
        standing between the public and the data.
@@ -47,6 +52,39 @@ service cloud.firestore {
     }
     function isSignedIn() { return isAdmin() || isCompany(); }
 
+    /* A member is a person whose email an admin added to /members, who has
+       signed in with that email and CONFIRMED it (email_verified). Without the
+       confirmation step anyone who knew an added email could claim it. */
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower()));
+    }
+    function isReader() { return isSignedIn() || isMember(); }
+
+    /* ── MEMBERS (who may open the directory) ───────────────────────────────
+       Doc id = lower-case email. A person may check their OWN entry (so the
+       sign-in screen can say "you have not been added yet"); only admins can
+       list, add or remove people. */
+    match /members/{email} {
+      allow get:   if request.auth != null
+                   && request.auth.token.email is string
+                   && request.auth.token.email.lower() == email;
+      allow read:  if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    /* ── EMERGENCY ALERT LIST (public on purpose) ───────────────────────────
+       Only the people tagged to receive the building-management emergency text,
+       with name, role and cell. The emergency page needs it with no login so
+       anyone can send the alert. Rebuilt automatically from the contacts by an
+       admin's session; nobody else can write it. */
+    match /config/emergencyNotify {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
+
     /* The allowlist itself: public may read ONLY to render the unlock name
        list. Only the OWNER can grant or revoke access - an admin cannot
        promote themselves or add an accomplice. */
@@ -64,24 +102,22 @@ service cloud.firestore {
     }
 
     /* ── CONTACTS ────────────────────────────────────────────────────────────
-       Public read: this is the emergency roster. It must be reachable with no
-       account and no network round-trip through a login.
-       Writes are admin-only, with ONE deliberate exception: a person may set
-       their own vacation dates. That path was always PIN-free by design, so it
-       is constrained to exactly three fields and nothing else. */
+       Members only. Writes are admin-only, with ONE deliberate exception: a
+       signed-in member may set their own vacation dates, constrained to exactly
+       three fields and nothing else. */
     match /contacts/{id} {
-      allow read: if true;
+      allow read: if isReader();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
-        || changedKeys().hasOnly(['vacationStart', 'vacationEnd', 'vacationBackup']);
+        || (isReader() && changedKeys().hasOnly(['vacationStart', 'vacationEnd', 'vacationBackup']));
     }
 
-    // ── ROSTER TABS — public read (emergency), admin write ───────────────────
-    match /dsm4/{id}       { allow read: if true; allow write: if isAdmin(); }
-    match /dsm3/{id}       { allow read: if true; allow write: if isAdmin(); }
-    match /weekend/{id}    { allow read: if true; allow write: if isAdmin(); }
-    match /cqv/{id}        { allow read: if true; allow write: if isAdmin(); }
-    match /nightshift/{id} { allow read: if true; allow write: if isAdmin(); }
+    // ── ROSTER TABS — members read, admin write ──────────────────────────────
+    match /dsm4/{id}       { allow read: if isReader(); allow write: if isAdmin(); }
+    match /dsm3/{id}       { allow read: if isReader(); allow write: if isAdmin(); }
+    match /weekend/{id}    { allow read: if isReader(); allow write: if isAdmin(); }
+    match /cqv/{id}        { allow read: if isReader(); allow write: if isAdmin(); }
+    match /nightshift/{id} { allow read: if isReader(); allow write: if isAdmin(); }
 
     /* ── EQUIPMENT TRACKER ───────────────────────────────────────────────────
        Public read on purpose. "Whose lift is this and who do I call to move
@@ -90,12 +126,12 @@ service cloud.firestore {
        Nothing here is confidential: machine, serial, owning company, the
        responsible person and where it sits. Editing is admin-only. */
     match /equipment/{id} {
-      allow read: if true;
+      allow read: if isReader();
       allow write: if isAdmin();
     }
 
-    // ── SAFETY REFERENCE DOCS — public read, admin write ─────────────────────
-    match /permitDocs/{id} { allow read: if true; allow write: if isAdmin(); }
+    // ── SAFETY REFERENCE DOCS — members read, admin write ────────────────────
+    match /permitDocs/{id} { allow read: if isReader(); allow write: if isAdmin(); }
 
     /* ── EMERGENCY STATE ─────────────────────────────────────────────────────
        Any person reporting an emergency flips this flag, so it cannot require
@@ -113,7 +149,9 @@ service cloud.firestore {
        config/app and config/companyPins previously exposed live PINs to the
        whole internet. */
     match /config/{doc} {
-      allow read:  if doc in ['labels', 'customRosters'] || isAdmin();
+      allow read:  if doc == 'labels'
+                   || (doc == 'customRosters' && isReader())
+                   || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -147,7 +185,7 @@ service cloud.firestore {
        by pretending to be someone. */
     match /changeRequests/{id} {
       allow read: if isAdmin();
-      allow create: if request.resource.data.keys()
+      allow create: if isReader() && request.resource.data.keys()
                         .hasOnly(['contactId','personName','requested','note','status','submittedAt'])
                     && request.resource.data.status == 'pending'
                     && shortStr(request.resource.data.personName, 120)
@@ -159,7 +197,7 @@ service cloud.firestore {
     /* ── REMOVAL REQUESTS — same shape of trust ──────────────────────────────*/
     match /removalRequests/{id} {
       allow read: if isAdmin();
-      allow create: if request.resource.data.keys()
+      allow create: if isReader() && request.resource.data.keys()
                         .hasOnly(['name','company','reason','status','submittedAt'])
                     && shortStr(request.resource.data.name, 120)
                     && request.resource.data.status == 'pending';
@@ -170,7 +208,7 @@ service cloud.firestore {
        Append-only. Even an admin cannot rewrite or erase history. */
     match /auditLog/{id} {
       allow read:   if isAdmin();
-      allow create: if isSignedIn();
+      allow create: if isReader();
       allow update, delete: if false;
     }
 
